@@ -1,0 +1,21 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { fights } from '../lib/fights';
+import { api } from '../lib/client-api';
+import type { Catalog, FightVideo } from '../lib/types';
+export default function FightSection() {
+  const [filter, setFilter] = useState<'all'|'wins'|'losses'>('all');
+  const [videos, setVideos] = useState<FightVideo[]>([]);
+  useEffect(() => { let active = true; api<Catalog>('/api/catalog').then(c => { if (active) setVideos(c.videos); }).catch(() => {}); return () => { active = false; }; }, []);
+  const wins = fights.filter(f => f.win), losses = fights.length - wins.length;
+  const selected = fights.filter(f => filter === 'all' || f.win === (filter === 'wins'));
+  return <section className="record section" id="lutas">
+    <div className="section-heading"><div><p className="eyebrow blue">02 / MMA PROFISSIONAL</p><h2>Cartel &amp; lutas.</h2></div><a className="text-link" href="https://www.sherdog.com/fighter/Joao-Felipe-294365" target="_blank" rel="noopener noreferrer">DADOS NO SHERDOG ↗</a></div>
+    <div className="record-overview"><div className="record-total"><p className="eyebrow">CARTEL PROFISSIONAL</p><strong>{wins.length} <span>–</span> {losses} <span>–</span> 0</strong><p>VITÓRIAS / DERROTAS / EMPATES</p><div className="recent-form" aria-label="Últimos cinco resultados, do mais recente para o mais antigo">{fights.slice(0,5).map(f=><b key={f.id} className={f.win?'':'loss'}>{f.win?'V':'D'}</b>)}<small>ÚLTIMAS 5 LUTAS</small></div></div>
+      <div className="win-methods"><h3>Vitórias por método</h3>{['KO / TKO','Finalização','Decisão'].map(method=>{const count=wins.filter(f=>f.method===method).length;return <div key={method}><span>{method.toUpperCase()}</span><strong>{String(count).padStart(2,'0')} <small>{Math.round(count/wins.length*100)}%</small></strong><meter min={0} max={wins.length} value={count} aria-label={`${count} vitórias por ${method}`} /></div>;})}</div></div>
+    <p className="data-note">Fonte: Sherdog, consultado em 11/11/2026. Há divergências entre bases. Tempos não confirmados aparecem como “não informado”.</p>
+    <div className="fight-title"><h3>Histórico de lutas</h3><div className="fight-filters" role="group" aria-label="Filtrar lutas">{([['all','Todas',fights.length],['wins','Vitórias',wins.length],['losses','Derrotas',losses]] as const).map(([value,label,count])=><button key={value} type="button" onClick={()=>setFilter(value)} aria-pressed={filter===value}>{label} <span>{count}</span></button>)}</div></div>
+    <div className="fight-cards" aria-live="polite">{selected.map(f=>{const video=videos.find(v=>v.fight_id===f.id)?.url;return <article className="fight-card" key={f.id}><div className="fight-card-top"><span className={`outcome ${f.win?'':'defeat'}`}>{f.win?'VITÓRIA':'DERROTA'}</span><span>{new Date(f.date+'T12:00:00Z').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'})}</span><span>{f.event}</span></div><div className="fight-card-body"><div><small>JOÃO FELIPE TRUNKS</small><h3><span>vs.</span> {f.opponent}</h3></div><dl><div><dt>MÉTODO</dt><dd>{f.method}<small>{f.detail}</small></dd></div><div><dt>ROUND</dt><dd>{f.round}</dd></div><div><dt>TEMPO</dt><dd>{f.time||<small>Não informado</small>}</dd></div></dl><a className="video-link" href={video||'https://www.youtube.com/results?search_query='+encodeURIComponent(`João Felipe Trunks ${f.opponent} ${f.event}`)} target="_blank" rel="noopener noreferrer">{video?'▶ ASSISTIR À LUTA':'↗ BUSCAR NO YOUTUBE'}</a></div></article>;})}</div>
+    <p className="data-note">“Buscar no YouTube” abre uma pesquisa pelo combate. Links diretos aparecem quando cadastrados pelo responsável.</p>
+  </section>;
+}
