@@ -1,0 +1,232 @@
+#historia.story-spotlight {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(20px, 2.2vw, 40px);
+  align-items: start;
+  padding: clamp(112px, 9vw, 144px) 7%;
+  background: #000;
+  border-block: 1px solid rgb(255 255 255 / 10%);
+}
+
+#historia > .spartan-portrait {
+  grid-column: 1 / span 5;
+  min-width: 0;
+}
+
+#historia > .story-copy {
+  grid-column: 6 / -1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 0 clamp(12px, 2.2vw, 40px);
+}
+
+#historia .story-index {
+  display: table;
+  margin: 0 0 28px;
+  padding: 5px 8px;
+  background: #d92626;
+  color: #fff;
+  font:
+    400 12px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+#historia h2 {
+  margin: 0 0 28px;
+  font-size: clamp(44px, 4.4vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: #f1f0ed;
+}
+
+#historia h2 .muted {
+  display: block;
+  margin-top: 4px;
+  color: #939393;
+}
+
+#historia .story-copy > p:not(.story-index) {
+  max-width: 65ch;
+  margin: 0 0 22px;
+  color: #bdbdbd;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+#historia .story-copy > .lead {
+  margin-bottom: 24px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: #f1f0ed;
+}
+
+#historia .story-milestones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 34px 0;
+  border-block: 1px solid rgb(255 255 255 / 10%);
+}
+
+#historia .story-milestones > div {
+  padding: 22px 20px 22px 0;
+}
+
+#historia .story-milestones > div:nth-child(2) {
+  padding-left: 22px;
+  padding-right: 0;
+  border-left: 1px solid rgb(255 255 255 / 10%);
+}
+
+#historia .story-milestones > div:last-child {
+  grid-column: 1 / -1;
+  padding-right: 0;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+#historia .story-milestones dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font:
+    400 10px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+#historia .story-milestones dt::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  background: #d92626;
+}
+
+#historia .story-milestones dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #e2e0dc;
+}
+
+#historia .story-milestones dd small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+}
+
+#historia blockquote {
+  margin: 40px 0 28px;
+  padding: 3px 0 3px 24px;
+  border-left: 2px solid var(--red, #d92626);
+  font-size: clamp(34px, 3vw, 48px);
+  line-height: 1.06;
+  letter-spacing: 0.005em;
+  color: #f1f0ed;
+}
+
+#historia blockquote cite {
+  margin-top: 18px;
+  font:
+    400 10px/1.8 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+#historia .story-press-link {
+  display: inline-block;
+  padding: 12px 8px;
+  min-height: 44px;
+  border-bottom: 1px solid #d92626;
+  font-size: 12px;
+  color: #d4d2ce;
+  transition:
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#historia .story-press-link:focus-visible {
+  background: #d92626;
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  #historia .story-press-link:hover {
+    background: #d92626;
+    color: #fff;
+  }
+}
+
+@media (max-width: 900px) {
+  #historia.story-spotlight {
+    gap: 20px;
+    padding-inline: 5%;
+  }
+  #historia > .story-copy {
+    padding-left: 8px;
+  }
+  #historia h2 {
+    font-size: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  #historia.story-spotlight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+    padding: 112px 6%;
+  }
+  #historia > .spartan-portrait,
+  #historia > .story-copy {
+    grid-column: 1;
+  }
+  #historia > .story-copy {
+    padding: 0;
+  }
+  #historia > .spartan-portrait {
+    height: min(620px, calc(100svh - 130px));
+  }
+  #historia h2 {
+    font-size: clamp(40px, 10.5vw, 58px);
+  }
+  #historia .story-copy > p:not(.story-index) {
+    font-size: 14px;
+  }
+  #historia .story-copy > .lead {
+    font-size: 18px;
+  }
+  #historia .story-milestones {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #historia .story-milestones > div,
+  #historia .story-milestones > div:nth-child(2) {
+    padding: 20px 0;
+    border-left: 0;
+  }
+  #historia .story-milestones > div + div {
+    border-top: 1px solid rgb(255 255 255 / 10%);
+  }
+  #historia blockquote {
+    padding-left: 20px;
+    font-size: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #historia .story-press-link {
+    transition: none;
+  }
+}

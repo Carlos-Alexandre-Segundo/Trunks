@@ -1,0 +1,150 @@
+.registration-page {
+  min-height: 100svh;
+  padding: 40px 6%;
+  background: #101112;
+  color: #e5e7e9;
+  color-scheme: dark;
+  font:
+    400 15px/1.7 var(--font-editorial-body),
+    sans-serif;
+}
+.registration-brand {
+  display: block;
+  width: max-content;
+  margin: 0 auto 32px;
+  font:
+    400 40px var(--font-editorial-display),
+    sans-serif;
+  color: #f1f0ed;
+}
+.registration-page section {
+  max-width: 560px;
+  margin: auto;
+  padding: clamp(24px, 4vw, 40px);
+  background: #191b1d;
+  border: 1px solid #ffffff14;
+  border-radius: 8px;
+}
+.registration-page h1 {
+  margin: 16px 0;
+  font:
+    600 28px/1.25 var(--font-editorial-body),
+    sans-serif;
+}
+.registration-label {
+  display: table;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: #b63838;
+  color: #fff;
+}
+.registration-page p {
+  color: #bdbdbd;
+}
+.registration-page .data-note {
+  font-size: 12px;
+}
+.registration-page fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.registration-page label {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 13px;
+}
+.registration-page input {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  background: #131516;
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  color: #f1f0ed;
+  font: inherit;
+}
+.registration-page .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.registration-page .consent input {
+  width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  accent-color: #b63838;
+}
+.registration-page .button {
+  width: 100%;
+  min-height: 44px;
+  margin: 12px 0 24px;
+  background: #b63838;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  font:
+    600 13px var(--font-editorial-body),
+    sans-serif;
+  cursor: pointer;
+}
+.registration-page :is(a, button, input):focus-visible {
+  outline: 2px solid #f1f0ed;
+  outline-offset: 4px;
+}
+.registration-page .form-status {
+  color: #edaaaa;
+}
+.registration-page fieldset:disabled {
+  opacity: 0.65;
+}
+.registration-page a {
+  color: #ddd;
+}
+.registration-page .registration-result {
+  padding-block: 16px;
+}
+
+.registration-page .registration-secondary,
+.registration-page .account-logout {
+  min-height: 44px;
+  padding: 10px 0;
+  margin-right: 20px;
+  border: 0;
+  background: transparent;
+  color: #ddd;
+  font: inherit;
+  cursor: pointer;
+}
+.registration-page .registration-progress {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #ddd;
+}
+.registration-page .student-plans {
+  list-style: none;
+  padding: 0;
+}
+.registration-page .student-plans li {
+  padding: 16px 0;
+  border-top: 1px solid #ffffff1a;
+}
+.registration-page .student-plans li p {
+  margin: 8px 0;
+}
+
+.registration-page h2 {
+  font:
+    600 20px/1.4 var(--font-editorial-body),
+    sans-serif;
+  margin: 28px 0 16px;
+}
+
+.registration-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

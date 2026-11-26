@@ -1,0 +1,114 @@
+import { currentAccount } from '@/server/current-account';
+import { prisma } from '@/server/prisma';
+import { registrationData, allowedRegistrationOrigin } from '@/server/registration';
+import { planData, studentStatusData } from '@/server/dashboard-input';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+async function authorized() {
+  const account = await currentAccount();
+  return account && ['ADMIN', 'PROFESSOR'].includes(account.roleName);
+}
+const reply = (body: unknown, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+export async function GET() {
+  try {
+    if (!(await authorized())) return reply({ error: 'Acesso não autorizado.' }, 403);
+    const [students, plans] = await Promise.all([
+      prisma().user.findMany({
+        where: { roleName: 'ALUNO' },
+        select: { id: true, name: true, email: true, contact: true, status: true },
+        orderBy: { name: 'asc' },
+      }),
+      prisma().plan.findMany({
+        select: { id: true, name: true, price: true, timesPerWeek: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+    return reply({
+      students: students.map(({ id, status, ...student }) => ({
+        ...student,
+        id: `db-user-${id}`,
+        active: status === 'ATIVO',
+      })),
+      plans: plans.map(({ id, price, timesPerWeek, ...plan }) => ({
+        ...plan,
+        id: `db-plan-${id}`,
+        price: Math.round(Number(price.toFixed(2)) * 100),
+        frequency: `${timesPerWeek} aulas por semana`,
+        modality: '',
+        active: true,
+      })),
+    });
+  } catch {
+    return reply({ error: 'Não foi possível consultar o banco de dados. Tente novamente.' }, 503);
+  }
+}
+export async function POST(request: Request) {
+  try {
+    if (!allowedRegistrationOrigin(request) || !(await authorized()))
+      return reply({ error: 'Acesso não autorizado.' }, 403);
+    if (!request.headers.get('content-type')?.includes('application/json'))
+      return reply({ error: 'Envie os dados em JSON.' }, 415);
+    const raw = await request.text();
+    if (raw.length > 12000) return reply({ error: 'Cadastro muito extenso.' }, 413);
+    let input;
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return reply({ error: 'Cadastro inválido.' }, 400);
+    }
+    if (!input || typeof input !== 'object' || Array.isArray(input))
+      return reply({ error: 'Cadastro inválido.' }, 400);
+    let data;
+    try {
+      data =
+        input.kind === 'student'
+          ? registrationData(input)
+          : input.kind === 'plan'
+            ? planData(input)
+            : null;
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : 'Cadastro inválido.' }, 400);
+    }
+    if (!data) return reply({ error: 'Tipo de cadastro inválido.' }, 400);
+    if ('cpf' in data) await prisma().user.create({ data, select: { id: true } });
+    else await prisma().plan.create({ data, select: { id: true } });
+    return reply({ saved: true }, 201);
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2002')
+      return reply({ error: 'CPF ou e-mail já cadastrado.' }, 409);
+    return reply({ error: 'Não foi possível salvar no banco de dados. Tente novamente.' }, 503);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    if (!allowedRegistrationOrigin(request) || !(await authorized()))
+      return reply({ error: 'Acesso não autorizado.' }, 403);
+    if (!request.headers.get('content-type')?.includes('application/json'))
+      return reply({ error: 'Envie os dados em JSON.' }, 415);
+    const raw = await request.text();
+    if (raw.length > 1000) return reply({ error: 'Requisição muito extensa.' }, 413);
+    let data;
+    try {
+      data = studentStatusData(JSON.parse(raw));
+    } catch (error) {
+      return reply(
+        { error: error instanceof SyntaxError ? 'Alteração inválida.' : (error as Error).message },
+        400,
+      );
+    }
+    const result = await prisma().user.updateMany({
+      where: { id: data.id, roleName: 'ALUNO' },
+      data: { status: data.status, authCode: null, authCodeCreatedAt: null },
+    });
+    if (!result.count) return reply({ error: 'Aluno não encontrado.' }, 404);
+    return reply({ saved: true, active: data.status === 'ATIVO' });
+  } catch {
+    return reply({ error: 'Não foi possível alterar a situação do aluno. Tente novamente.' }, 503);
+  }
+}

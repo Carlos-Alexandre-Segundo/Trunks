@@ -1,0 +1,1134 @@
+'use client';
+import { cpfMask, phoneDigits, maskInput } from '../lib/input-masks';
+import Link from 'next/link';
+import { useEffect, useState, type FormEvent } from 'react';
+import Modal from './modal';
+import SiteManagement from './site-management';
+import { api } from '../lib/client-api';
+import AccountLogout from './account-logout';
+import {
+  applyAction,
+  currency,
+  dateLabel,
+  emptyData,
+  withoutDemoData,
+  invoiceStatus,
+  readDashboard,
+  storageKey,
+  today,
+  type Action,
+  type DashboardData,
+  type Invoice,
+} from '../lib/dashboard-model';
+
+const sections = [
+  ['overview', 'Visão geral', '01'],
+  ['students', 'Alunos', '02'],
+  ['plans', 'Planos', '03'],
+  ['enrollments', 'Matrículas', '04'],
+  ['invoices', 'Mensalidades', '05'],
+  ['payments', 'Pagamentos', '06'],
+  ['site', 'Gestão do site', '07'],
+] as const;
+type Section = (typeof sections)[number][0];
+type Form = 'student' | 'plan' | 'enrollment' | 'invoice' | 'payment';
+const formTitles: Record<Form, string> = {
+  student: 'Novo aluno',
+  plan: 'Novo plano',
+  enrollment: 'Nova matrícula',
+  invoice: 'Nova mensalidade',
+  payment: 'Registrar recebimento',
+};
+const moneyValue = (form: FormData, key: string) => Math.round(Number(form.get(key)) * 100);
+const value = (form: FormData, key: string) => String(form.get(key) || '').trim();
+
+function Badge({ text }: { text: string }) {
+  return (
+    <span
+      className={`dash-badge ${['Ativo', 'Ativa', 'Paga'].includes(text) ? 'positive' : text === 'Atrasada' ? 'negative' : ''}`}
+    >
+      {text}
+    </span>
+  );
+}
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="dash-empty">
+      <span aria-hidden="true">—</span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export default function ProfessorDashboard() {
+  const [section, setSection] = useState<Section>('overview');
+  const [data, setData] = useState<DashboardData>(emptyData);
+  const [updatingStudent, setUpdatingStudent] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [form, setForm] = useState<Form | null>(null);
+  const [formError, setFormError] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('Todas');
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [selectedInvoice, setSelectedInvoice] = useState('');
+  const [selectedEnrollment, setSelectedEnrollment] = useState('');
+  const date = loaded ? today() : '';
+  const month = date.slice(0, 7);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const existing = raw ? readDashboard(raw) : emptyData();
+      const initial = withoutDemoData(existing);
+      if (initial !== existing) localStorage.setItem(storageKey, JSON.stringify(initial));
+      setData(initial);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível ler os dados deste navegador. Os dados existentes foram preservados. Libere o armazenamento ou utilize o navegador onde fez os cadastros.',
+      );
+    }
+    void refreshCatalog();
+    setLoaded(true);
+    const changed = (event: StorageEvent) => {
+      if (event.key !== storageKey) return;
+      try {
+        setData(event.newValue ? withoutDemoData(readDashboard(event.newValue)) : emptyData());
+        setLoadError('');
+      } catch {
+        setLoadError(
+          'Os dados foram alterados em outra aba e não puderam ser lidos. Nenhum dado foi sobrescrito.',
+        );
+      }
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
+  async function refreshCatalog() {
+    try {
+      const catalog =
+        await api<Pick<DashboardData, 'students' | 'plans'>>('/api/dashboard/catalog');
+      setData((current) => ({ ...current, ...catalog }));
+      return true;
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Não foi possível consultar o banco.');
+      return false;
+    }
+  }
+  function commit(action: Action) {
+    if (!loaded || loadError) throw new Error('Resolva o acesso ao armazenamento antes de salvar.');
+    // Lê a versão mais recente para não perder cadastros feitos em outra aba.
+    const raw = localStorage.getItem(storageKey);
+    const latest = raw ? withoutDemoData(readDashboard(raw)) : emptyData();
+    const next = applyAction({ ...latest, students: data.students, plans: data.plans }, action);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      throw new Error('Não foi possível salvar. O armazenamento pode estar cheio ou bloqueado.');
+    }
+    setData(next);
+    setNotice('Alteração salva neste navegador.');
+  }
+  async function changeStudentStatus(id: string, active: boolean) {
+    if (updatingStudent) return;
+    setUpdatingStudent(id);
+    try {
+      await api('/api/dashboard/catalog', {
+        method: 'PATCH',
+        body: JSON.stringify({ id, active }),
+      });
+      setData((current) => ({
+        ...current,
+        students: current.students.map((student) =>
+          student.id === id ? { ...student, active } : student,
+        ),
+      }));
+      setNotice(
+        active
+          ? 'Aluno ativado no banco. O primeiro acesso continua exigindo verificação de e-mail e senha.'
+          : 'Aluno inativado no banco. O acesso ao sistema foi bloqueado.',
+      );
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Não foi possível atualizar o aluno.');
+    } finally {
+      setUpdatingStudent('');
+    }
+  }
+  function change(action: Action) {
+    try {
+      commit(action);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Não foi possível salvar.');
+    }
+  }
+  function navigate(next: Section) {
+    setSection(next);
+    setQuery('');
+    setFilter('Todas');
+    setNotice('');
+  }
+  function open(next: Form, invoice = '') {
+    setFormError('');
+    setSelectedPlan('');
+    setSelectedEnrollment('');
+    setSelectedInvoice(invoice);
+    setForm(next);
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const fields = new FormData(event.currentTarget);
+    if (form === 'student' || form === 'plan') {
+      setSaving(true);
+      setFormError('');
+      try {
+        await api('/api/dashboard/catalog', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...Object.fromEntries(fields),
+            kind: form,
+            consent: fields.get('consent') === 'on',
+          }),
+        });
+        const refreshed = await refreshCatalog();
+        if (refreshed)
+          setNotice(
+            form === 'student'
+              ? 'Aluno salvo no banco. O acesso será liberado após verificar o e-mail e criar a senha em Primeiro acesso.'
+              : 'Plano salvo no banco e disponível na consulta de planos do site.',
+          );
+        setForm(null);
+      } catch (error) {
+        setFormError(error instanceof Error ? error.message : 'Não foi possível salvar.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    const id = crypto.randomUUID();
+    try {
+      if (form === 'enrollment') {
+        const price = moneyValue(fields, 'price');
+        const due = value(fields, 'due');
+        commit({
+          type: 'enrollment',
+          value: {
+            id,
+            studentId: value(fields, 'studentId'),
+            planId: selectedPlan,
+            price,
+            start: value(fields, 'start'),
+            active: true,
+          },
+          invoice: {
+            id: crypto.randomUUID(),
+            enrollmentId: id,
+            month: due.slice(0, 7),
+            due,
+            amount: price,
+            cancelled: false,
+          },
+        });
+      }
+      if (form === 'invoice')
+        commit({
+          type: 'invoice',
+          value: {
+            id,
+            enrollmentId: selectedEnrollment,
+            month: value(fields, 'month'),
+            due: value(fields, 'due'),
+            amount: moneyValue(fields, 'amount'),
+            cancelled: false,
+          },
+        });
+      if (form === 'payment') {
+        const invoice = data.invoices.find((item) => item.id === selectedInvoice);
+        if (!invoice) throw new Error('Selecione uma mensalidade.');
+        commit({
+          type: 'payment',
+          value: {
+            id,
+            invoiceId: invoice.id,
+            amount: invoice.amount,
+            date: value(fields, 'date'),
+            method: value(fields, 'method'),
+          },
+        });
+      }
+      setForm(null);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Não foi possível salvar.');
+    }
+  }
+  function exportData() {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `trunks-cadastros-${date}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+  const studentName = (id: string) => data.students.find((item) => item.id === id)?.name || 'Aluno';
+  const planName = (id: string) => data.plans.find((item) => item.id === id)?.name || 'Plano';
+  const invoiceName = (invoice: Invoice) => {
+    const enrollment = data.enrollments.find((item) => item.id === invoice.enrollmentId);
+    return `${studentName(enrollment?.studentId || '')} · ${invoice.month.split('-').reverse().join('/')}`;
+  };
+  const openInvoices = data.invoices.filter(
+    (item) => !['Paga', 'Cancelada'].includes(invoiceStatus(data, item, date)),
+  );
+  const overdue = openInvoices.filter((item) => item.due < date);
+  const received = data.payments
+    .filter((item) => item.date.startsWith(month))
+    .reduce((sum, item) => sum + item.amount, 0);
+  const expected = data.invoices
+    .filter((item) => item.month === month && !item.cancelled)
+    .reduce((sum, item) => sum + item.amount, 0);
+  const matching = (text: string) =>
+    text.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR'));
+  const recentPayments = [...data.payments]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5);
+  const actionDisabled = !loaded || !!loadError;
+  const currentPlan = data.plans.find((item) => item.id === selectedPlan);
+  const currentEnrollment = data.enrollments.find((item) => item.id === selectedEnrollment);
+  const currentInvoice = data.invoices.find((item) => item.id === selectedInvoice);
+  const primary: Record<Section, [Form, string] | null> = {
+    overview: ['student', 'Novo aluno'],
+    students: ['student', 'Novo aluno'],
+    plans: ['plan', 'Novo plano'],
+    enrollments: ['enrollment', 'Nova matrícula'],
+    invoices: ['invoice', 'Nova mensalidade'],
+    payments: ['payment', 'Registrar recebimento'],
+    site: null,
+  };
+  const invoiceTable = (invoices: Invoice[]) =>
+    invoices.length ? (
+      <div className="dash-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Aluno / competência</th>
+              <th>Vencimento</th>
+              <th>Valor</th>
+              <th>Situação</th>
+              <th>
+                <span className="dash-sr-only">Ações</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((item) => {
+              const status = invoiceStatus(data, item, date);
+              return (
+                <tr key={item.id}>
+                  <td>
+                    <strong>{invoiceName(item)}</strong>
+                  </td>
+                  <td>{dateLabel(item.due)}</td>
+                  <td>{currency(item.amount)}</td>
+                  <td>
+                    <Badge text={status} />
+                  </td>
+                  <td>
+                    {!['Paga', 'Cancelada'].includes(status) && (
+                      <div className="dash-row-actions">
+                        <button disabled={actionDisabled} onClick={() => open('payment', item.id)}>
+                          Receber
+                        </button>
+                        <button
+                          disabled={actionDisabled}
+                          onClick={() => {
+                            if (
+                              window.confirm('Cancelar esta mensalidade? O histórico será mantido.')
+                            )
+                              change({ type: 'cancelInvoice', id: item.id });
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <Empty>Nenhuma mensalidade encontrada.</Empty>
+    );
+  return (
+    <div className="professor-dashboard">
+      <a href="#dashboard-content" className="skip">
+        Pular para o painel
+      </a>
+      <aside className="dash-sidebar">
+        <Link className="dash-brand" href="/">
+          <span>
+            TRUNKS<span className="period">.</span>
+          </span>
+          <small>ÁREA DO PROFESSOR</small>
+        </Link>
+        <div className="dash-academy">
+          <span className="dash-academy-mark" aria-hidden="true">
+            S
+          </span>
+          <div>
+            <strong>CT Sparta</strong>
+            <small>Nenem Team / Trunks</small>
+          </div>
+        </div>
+        <p className="dash-nav-label">GERENCIAMENTO</p>
+        <nav aria-label="Seções do dashboard">
+          {sections.map(([key, label, number]) => (
+            <button
+              key={key}
+              aria-current={section === key ? 'page' : undefined}
+              onClick={() => navigate(key)}
+            >
+              <span aria-hidden="true">{number}</span>
+              {label}
+              {key === 'invoices' && overdue.length > 0 && <b>{overdue.length}</b>}
+            </button>
+          ))}
+        </nav>
+        <div className="dash-sidebar-bottom">
+          <span className="dash-local-dot" />
+          Dados salvos neste navegador<Link href="/">← Voltar ao site</Link>
+          <AccountLogout />
+        </div>
+      </aside>
+      <main className="dash-main" id="dashboard-content">
+        <header className="dash-topbar">
+          <span>
+            CT Sparta <span aria-hidden="true">/</span>{' '}
+            <strong>{sections.find((item) => item[0] === section)?.[1]}</strong>
+          </span>
+          <div className="dash-topbar-right">
+            <span>Porto Velho, RO</span>
+            <span className="dash-avatar" aria-label="Professor Trunks">
+              JT
+            </span>
+          </div>
+        </header>
+        <div className="dash-content">
+          <div className="dash-title-row">
+            <div>
+              <p className="dash-kicker">PAINEL DO PROFESSOR</p>
+              <h1>
+                {section === 'overview'
+                  ? 'Sua academia, em dia.'
+                  : sections.find((item) => item[0] === section)?.[1]}
+              </h1>
+              <p>
+                {section === 'overview'
+                  ? 'Alunos, matrículas e financeiro em um só lugar.'
+                  : section === 'site'
+                    ? 'Acesse os controles que já existem no site.'
+                    : 'Organize os cadastros e acompanhe a operação da academia.'}
+              </p>
+            </div>
+            {primary[section] && (
+              <button
+                className="dash-primary"
+                disabled={
+                  section === 'overview' || section === 'students' || section === 'plans'
+                    ? false
+                    : actionDisabled
+                }
+                onClick={() => open(primary[section]![0])}
+              >
+                + {primary[section]![1]}
+              </button>
+            )}
+          </div>
+          <div className="dash-local-notice">
+            <span aria-hidden="true">●</span>
+            <p>
+              <strong>Painel administrativo.</strong> Alunos e planos salvos no banco. Matrículas e
+              financeiro ainda são locais. Recebimentos são registros manuais; nenhuma cobrança é
+              processada.
+            </p>
+            <button onClick={exportData} disabled={actionDisabled}>
+              Exportar dados ↓
+            </button>
+          </div>
+          {loadError && (
+            <p className="dash-error" role="alert">
+              {loadError}
+            </p>
+          )}
+          <p className="dash-notice" role="status">
+            {notice}
+          </p>
+          {!loaded ? (
+            <p className="dash-loading">Carregando seus cadastros…</p>
+          ) : (
+            <>
+              {section === 'overview' && (
+                <>
+                  <div className="dash-metrics">
+                    <article>
+                      <span>Alunos ativos</span>
+                      <strong>
+                        {data.students
+                          .filter((item) => item.active)
+                          .length.toString()
+                          .padStart(2, '0')}
+                      </strong>
+                      <small>
+                        {data.enrollments.filter((item) => item.active).length} matrículas em
+                        andamento
+                      </small>
+                    </article>
+                    <article>
+                      <span>Recebido neste mês</span>
+                      <strong>{currency(received)}</strong>
+                      <small>
+                        Recebimentos registrados em {month.split('-').reverse().join('/')}
+                      </small>
+                    </article>
+                    <article>
+                      <span>A receber</span>
+                      <strong>
+                        {currency(openInvoices.reduce((sum, item) => sum + item.amount, 0))}
+                      </strong>
+                      <small>{openInvoices.length} mensalidades em aberto</small>
+                    </article>
+                    <article className={overdue.length ? 'dash-metric-alert' : ''}>
+                      <span>Em atraso</span>
+                      <strong>
+                        {currency(overdue.reduce((sum, item) => sum + item.amount, 0))}
+                      </strong>
+                      <small>{overdue.length} mensalidades vencidas</small>
+                    </article>
+                  </div>
+                  <div className="dash-overview-grid">
+                    <section className="dash-card">
+                      <div className="dash-card-heading">
+                        <div>
+                          <p className="dash-kicker">FINANCEIRO</p>
+                          <h2>Mensalidades a acompanhar</h2>
+                        </div>
+                        <button className="dash-subtle" onClick={() => navigate('invoices')}>
+                          Ver todas ↗
+                        </button>
+                      </div>
+                      {invoiceTable(
+                        [...openInvoices].sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5),
+                      )}
+                    </section>
+                    <section className="dash-card dash-summary">
+                      <p className="dash-kicker">COMPETÊNCIA ATUAL</p>
+                      <h2>Resumo do mês</h2>
+                      <div className="dash-summary-value">
+                        <span>Mensalidades emitidas</span>
+                        <strong>{currency(expected)}</strong>
+                      </div>
+                      <div className="dash-summary-value">
+                        <span>Quitadas desta competência</span>
+                        <strong>
+                          {currency(
+                            data.invoices
+                              .filter(
+                                (item) =>
+                                  item.month === month &&
+                                  invoiceStatus(data, item, date) === 'Paga',
+                              )
+                              .reduce((sum, item) => sum + item.amount, 0),
+                          )}
+                        </strong>
+                      </div>
+                      <hr />
+                      <h3>Próximos passos</h3>
+                      <ol>
+                        <li>Cadastre os alunos e planos.</li>
+                        <li>Crie uma matrícula para emitir a primeira mensalidade.</li>
+                        <li>Registre os recebimentos confirmados.</li>
+                      </ol>
+                    </section>
+                  </div>
+                  <section className="dash-card">
+                    <div className="dash-card-heading">
+                      <div>
+                        <p className="dash-kicker">MOVIMENTAÇÕES</p>
+                        <h2>Últimos recebimentos</h2>
+                      </div>
+                      <button className="dash-subtle" onClick={() => navigate('payments')}>
+                        Ver histórico ↗
+                      </button>
+                    </div>
+                    {recentPayments.length ? (
+                      <div className="dash-payments-list">
+                        {recentPayments.map((item) => (
+                          <div key={item.id}>
+                            <span className="dash-payment-icon" aria-hidden="true">
+                              ↙
+                            </span>
+                            <div>
+                              <strong>
+                                {invoiceName(
+                                  data.invoices.find((invoice) => invoice.id === item.invoiceId)!,
+                                )}
+                              </strong>
+                              <small>
+                                {item.method} · {dateLabel(item.date)}
+                              </small>
+                            </div>
+                            <b>{currency(item.amount)}</b>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <Empty>Os recebimentos registrados aparecerão aqui.</Empty>
+                    )}
+                  </section>
+                </>
+              )}
+              {section === 'students' && (
+                <section className="dash-card">
+                  <div className="dash-card-heading">
+                    <h2>
+                      Alunos cadastrados <span className="dash-count">{data.students.length}</span>
+                    </h2>
+                    <label className="dash-search">
+                      <span className="dash-sr-only">Buscar aluno</span>
+                      <input
+                        placeholder="Buscar por nome ou contato"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                  {data.students.length ? (
+                    <div className="dash-table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Aluno</th>
+                            <th>Contato</th>
+                            <th>Matrículas ativas</th>
+                            <th>Situação</th>
+                            <th>Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.students
+                            .filter((item) => matching(item.name + ' ' + item.contact))
+                            .map((item) => (
+                              <tr key={item.id}>
+                                <td>
+                                  <strong>{item.name}</strong>
+                                  <small>{item.email || 'Sem e-mail cadastrado'}</small>
+                                </td>
+                                <td>{item.contact}</td>
+                                <td>
+                                  {
+                                    data.enrollments.filter(
+                                      (enrollment) =>
+                                        enrollment.studentId === item.id && enrollment.active,
+                                    ).length
+                                  }
+                                </td>
+                                <td>
+                                  <Badge text={item.active ? 'Ativo' : 'Inativo'} />
+                                </td>
+                                <td>
+                                  <button
+                                    className="dash-subtle"
+                                    disabled={
+                                      item.id.startsWith('db-') ? !!updatingStudent : actionDisabled
+                                    }
+                                    onClick={() =>
+                                      item.id.startsWith('db-')
+                                        ? void changeStudentStatus(item.id, !item.active)
+                                        : change({ type: 'toggleStudent', id: item.id })
+                                    }
+                                  >
+                                    {updatingStudent === item.id
+                                      ? 'Salvando…'
+                                      : item.active
+                                        ? 'Inativar'
+                                        : 'Ativar'}
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                      {!data.students.some((item) => matching(item.name + ' ' + item.contact)) && (
+                        <Empty>Nenhum aluno corresponde à busca.</Empty>
+                      )}
+                    </div>
+                  ) : (
+                    <Empty>Cadastre o primeiro aluno para começar.</Empty>
+                  )}
+                  <p className="dash-footnote">
+                    Inativar o cadastro bloqueia o acesso e impede novas matrículas. Matrículas e
+                    cobranças existentes são mantidas.
+                  </p>
+                </section>
+              )}
+              {section === 'plans' && (
+                <section className="dash-card">
+                  <div className="dash-card-heading">
+                    <h2>Planos da academia</h2>
+                    <span className="dash-count">{data.plans.length} cadastrados</span>
+                  </div>
+                  {data.plans.length ? (
+                    <div className="dash-plan-grid">
+                      {data.plans.map((item) => (
+                        <article key={item.id}>
+                          <div>
+                            <span className="dash-kicker">{item.modality}</span>
+                            <Badge text={item.active ? 'Ativo' : 'Inativo'} />
+                          </div>
+                          <h3>{item.name}</h3>
+                          <p>{item.frequency}</p>
+                          <strong>
+                            {currency(item.price)}
+                            <small>/ mês</small>
+                          </strong>
+                          <button
+                            disabled={actionDisabled || item.id.startsWith('db-')}
+                            className="dash-subtle"
+                            onClick={() => change({ type: 'togglePlan', id: item.id })}
+                          >
+                            {item.active ? 'Desativar plano' : 'Reativar plano'}
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <Empty>Crie os planos mensais que serão oferecidos aos alunos.</Empty>
+                  )}
+                  <p className="dash-footnote">
+                    Os planos cadastrados aqui são salvos no banco e exibidos na consulta de planos
+                    do site.
+                  </p>
+                </section>
+              )}
+              {section === 'enrollments' && (
+                <section className="dash-card">
+                  <div className="dash-card-heading">
+                    <h2>
+                      Matrículas <span className="dash-count">{data.enrollments.length}</span>
+                    </h2>
+                  </div>
+                  {data.enrollments.length ? (
+                    <div className="dash-table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Aluno</th>
+                            <th>Plano</th>
+                            <th>Valor contratado</th>
+                            <th>Início</th>
+                            <th>Situação</th>
+                            <th>Ação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.enrollments.map((item) => (
+                            <tr key={item.id}>
+                              <td>
+                                <strong>{studentName(item.studentId)}</strong>
+                              </td>
+                              <td>{planName(item.planId)}</td>
+                              <td>{currency(item.price)}</td>
+                              <td>{dateLabel(item.start)}</td>
+                              <td>
+                                <Badge text={item.active ? 'Ativa' : 'Encerrada'} />
+                              </td>
+                              <td>
+                                {item.active && (
+                                  <button
+                                    disabled={actionDisabled}
+                                    className="dash-subtle"
+                                    onClick={() => {
+                                      if (
+                                        window.confirm(
+                                          'Encerrar esta matrícula? Mensalidades e recebimentos existentes serão mantidos.',
+                                        )
+                                      )
+                                        change({ type: 'endEnrollment', id: item.id });
+                                    }}
+                                  >
+                                    Encerrar
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <Empty>Cadastre um aluno e um plano para criar a primeira matrícula.</Empty>
+                  )}
+                </section>
+              )}
+              {section === 'invoices' && (
+                <section className="dash-card">
+                  <div className="dash-card-heading">
+                    <h2>Mensalidades</h2>
+                    <label className="dash-filter">
+                      Situação
+                      <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+                        {['Todas', 'Em aberto', 'Atrasada', 'Paga', 'Cancelada'].map((item) => (
+                          <option key={item}>{item}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {invoiceTable(
+                    [...data.invoices]
+                      .filter(
+                        (item) => filter === 'Todas' || invoiceStatus(data, item, date) === filter,
+                      )
+                      .sort((a, b) => b.due.localeCompare(a.due)),
+                  )}
+                  <p className="dash-footnote">
+                    Emissão manual por competência. Cada matrícula pode ter uma mensalidade não
+                    cancelada por mês.
+                  </p>
+                </section>
+              )}
+              {section === 'payments' && (
+                <section className="dash-card">
+                  <div className="dash-card-heading">
+                    <h2>Histórico de recebimentos</h2>
+                    <Badge text="Registro manual" />
+                  </div>
+                  {data.payments.length ? (
+                    <div className="dash-table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Aluno / competência</th>
+                            <th>Data do recebimento</th>
+                            <th>Forma</th>
+                            <th>Valor recebido</th>
+                            <th>Situação</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[...data.payments]
+                            .sort((a, b) => b.date.localeCompare(a.date))
+                            .map((item) => (
+                              <tr key={item.id}>
+                                <td>
+                                  <strong>
+                                    {invoiceName(
+                                      data.invoices.find(
+                                        (invoice) => invoice.id === item.invoiceId,
+                                      )!,
+                                    )}
+                                  </strong>
+                                </td>
+                                <td>{dateLabel(item.date)}</td>
+                                <td>{item.method}</td>
+                                <td>{currency(item.amount)}</td>
+                                <td>
+                                  <Badge text="Paga" />
+                                </td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <Empty>Registre um recebimento vinculado a uma mensalidade.</Empty>
+                  )}
+                  <p className="dash-footnote">
+                    Não há integração com banco ou provedor de pagamentos nesta versão.
+                  </p>
+                </section>
+              )}
+              {section === 'site' && (
+                <section className="dash-card dash-site">
+                  <h2>Planos publicados, solicitações e vídeos</h2>
+                  <p>
+                    Os controles anteriores continuam disponíveis aqui, com os dados do site e a
+                    autenticação já existente. O dashboard local não utiliza esse acesso.
+                  </p>
+                  <SiteManagement />
+                </section>
+              )}
+            </>
+          )}
+          <footer className="dash-footer">
+            <span>CT Sparta Nenem Team / Trunks</span>
+            <span>Feito e idealizado por Carlos Segundo</span>
+          </footer>
+        </div>
+      </main>
+      <Modal title={form ? formTitles[form] : ''} open={!!form} onClose={() => setForm(null)}>
+        <form onSubmit={save} className="dash-form">
+          {form === 'student' && (
+            <>
+              <label>
+                Nome completo
+                <input name="name" required minLength={2} maxLength={100} autoComplete="name" />
+              </label>
+              <label>
+                CPF
+                <input
+                  name="cpf"
+                  onChange={(event) => maskInput(event.currentTarget, cpfMask)}
+                  pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"
+                  required
+                  inputMode="numeric"
+                  maxLength={14}
+                />
+              </label>
+              <label>
+                Telefone / WhatsApp
+                <input
+                  name="contact"
+                  inputMode="numeric"
+                  pattern="[0-9]{10,15}"
+                  onChange={(event) => maskInput(event.currentTarget, phoneDigits)}
+                  type="tel"
+                  required
+                  minLength={10}
+                  maxLength={15}
+                  autoComplete="tel"
+                />
+              </label>
+              <label>
+                E-mail
+                <input name="email" type="email" required maxLength={150} autoComplete="email" />
+              </label>
+              <label>
+                <input type="checkbox" name="consent" required /> Confirmo que tenho autorização
+                para cadastrar estes dados.
+              </label>
+              <p>
+                O aluno verifica o e-mail e define a senha pelo Primeiro acesso. Nenhuma matrícula
+                ou cobrança é criada neste cadastro.
+              </p>
+            </>
+          )}
+          {form === 'plan' && (
+            <>
+              <label>
+                Nome do plano
+                <input
+                  name="name"
+                  required
+                  minLength={2}
+                  maxLength={50}
+                  placeholder="Ex.: Muay thai mensal"
+                />
+              </label>
+              <div className="form-grid">
+                <label>
+                  Valor mensal (R$)
+                  <input
+                    name="price"
+                    type="number"
+                    min="0.01"
+                    max="99999999.99"
+                    step="0.01"
+                    required
+                  />
+                </label>
+              </div>
+              <label>
+                Aulas por semana
+                <select name="timesPerWeek" required defaultValue="3">
+                  {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {form === 'enrollment' && (
+            <>
+              <label>
+                Aluno
+                <select name="studentId" required defaultValue="">
+                  <option value="" disabled>
+                    Selecione um aluno ativo
+                  </option>
+                  {data.students
+                    .filter((item) => item.active)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Plano
+                <select
+                  required
+                  value={selectedPlan}
+                  onChange={(event) => setSelectedPlan(event.target.value)}
+                >
+                  <option value="" disabled>
+                    Selecione um plano ativo
+                  </option>
+                  {data.plans
+                    .filter((item) => item.active)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Valor contratado mensal (R$)
+                <input
+                  key={selectedPlan}
+                  name="price"
+                  type="number"
+                  min="0.01"
+                  max="1000000"
+                  step="0.01"
+                  required
+                  defaultValue={currentPlan ? (currentPlan.price / 100).toFixed(2) : ''}
+                />
+              </label>
+              <div className="form-grid">
+                <label>
+                  Início
+                  <input name="start" type="date" required defaultValue={date} />
+                </label>
+                <label>
+                  Primeiro vencimento
+                  <input name="due" type="date" required defaultValue={date} />
+                </label>
+              </div>
+              <p className="dialog-intro">
+                Ao salvar, a primeira mensalidade é emitida pelo valor contratado. As próximas são
+                emitidas manualmente.
+              </p>
+            </>
+          )}
+          {form === 'invoice' && (
+            <>
+              <label>
+                Matrícula
+                <select
+                  required
+                  value={selectedEnrollment}
+                  onChange={(event) => setSelectedEnrollment(event.target.value)}
+                >
+                  <option value="" disabled>
+                    Selecione uma matrícula ativa
+                  </option>
+                  {data.enrollments
+                    .filter((item) => item.active)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {studentName(item.studentId)} · {planName(item.planId)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <div className="form-grid">
+                <label>
+                  Competência
+                  <input name="month" type="month" required defaultValue={month} />
+                </label>
+                <label>
+                  Vencimento
+                  <input name="due" type="date" required defaultValue={date} />
+                </label>
+              </div>
+              <label>
+                Valor (R$)
+                <input
+                  key={selectedEnrollment}
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  max="1000000"
+                  step="0.01"
+                  required
+                  defaultValue={currentEnrollment ? (currentEnrollment.price / 100).toFixed(2) : ''}
+                />
+              </label>
+            </>
+          )}
+          {form === 'payment' && (
+            <>
+              <p className="dialog-intro">
+                Registre apenas valores que você já recebeu. Este formulário não cobra o aluno.
+              </p>
+              <label>
+                Mensalidade
+                <select
+                  required
+                  value={selectedInvoice}
+                  onChange={(event) => setSelectedInvoice(event.target.value)}
+                >
+                  <option value="" disabled>
+                    Selecione uma mensalidade em aberto
+                  </option>
+                  {openInvoices.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {invoiceName(item)} · {currency(item.amount)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {currentInvoice && (
+                <div className="plan-preview">
+                  Valor integral: <strong>{currency(currentInvoice.amount)}</strong>
+                </div>
+              )}
+              <div className="form-grid">
+                <label>
+                  Data do recebimento
+                  <input name="date" type="date" required defaultValue={date} max={date} />
+                </label>
+                <label>
+                  Forma de pagamento
+                  <select name="method">
+                    {['Pix', 'Dinheiro', 'Cartão', 'Transferência'].map((item) => (
+                      <option key={item}>{item}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+          <p className="form-status dash-form-error" role="alert">
+            {formError}
+          </p>
+          <div className="actions">
+            <button
+              className="button red"
+              disabled={saving || (form !== 'student' && form !== 'plan' && actionDisabled)}
+            >
+              {saving
+                ? 'SALVANDO…'
+                : form === 'payment'
+                  ? 'CONFIRMAR RECEBIMENTO'
+                  : 'SALVAR CADASTRO'}
+            </button>
+            <button type="button" className="plain-button" onClick={() => setForm(null)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

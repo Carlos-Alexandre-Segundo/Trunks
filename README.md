@@ -13,7 +13,7 @@ npm run dev
 
 Abra http://127.0.0.1:3000.
 
-A entrega local inclui `.env.local` com senha administrativa e chave de sessão geradas aleatoriamente. Consulte `ADMIN_PASSWORD` nesse arquivo para entrar em **Área do professor**, no rodapé. Não compartilhe nem comite esse arquivo.
+A entrega local inclui `.env.local` com senha administrativa e chave de sessão geradas aleatoriamente. Consulte `ADMIN_PASSWORD` nesse arquivo para abrir os controles anteriores em **Gestão do site**, dentro do dashboard. Não compartilhe nem comite esse arquivo.
 
 Em outra instalação, copie `.env.example` para `.env.local` e defina:
 
@@ -52,3 +52,37 @@ O projeto usa o runtime Node.js e `node:sqlite`. Para publicar, use HTTPS e um s
 - `tests`: verificação do fluxo de API e dos controles de acesso.
 
 As fontes e os créditos das imagens estão no próprio site. Planos, horários e preços precisam de cadastro real. Links diretos dos vídeos são cadastrados no painel; na ausência deles, o site abre uma busca no YouTube.
+
+## Dashboard local do professor
+
+O LOGIN leva a /login. A rota /dashboard exige sessão de uma conta ATIVA com perfil PROFESSOR ou ADMIN. Alunos, planos mensais, matrículas, mensalidades e recebimentos manuais são salvos no localStorage deste navegador, na chave trunks-professor-dashboard-v1. A matrícula emite a primeira mensalidade; as seguintes são emitidas manualmente. Pagamentos são registros integrais de valores já recebidos, sem gateway, assinatura ou cobrança real. O botão Exportar dados baixa um JSON para backup; a versão atual não tem importação pelo painel.
+
+Os cadastros não são sincronizados entre dispositivos e podem ser perdidos ao limpar os dados do navegador. O painel começa vazio e não deve ser usado como controle financeiro definitivo. A gestão anterior dos planos publicados, solicitações e vídeos foi preservada na seção Gestão do site, com sua autenticação existente. O dashboard local não altera esse banco nem os controles de acesso da API de gestão anterior. A rota exige autenticação, mas os dados operacionais do painel continuam locais. Para múltiplas academias, ainda é necessário persistir esses cadastros no banco e implementar isolamento por academia.
+
+## Formatação
+
+O projeto usa Prettier e EditorConfig, com indentação de dois espaços, aspas simples e ponto e vírgula. Execute `npm run format` para formatar os arquivos ou `npm run format:check` para conferir o padrão sem alterar arquivos. Arquivos gerados, banco de dados, imagens e variáveis de ambiente ficam fora da formatação.
+
+## Cadastro e primeiro acesso — SQL Server e Resend
+
+O cadastro está disponível em `/cadastro` e no diálogo da seção Aulas. O `POST /api/register` valida nome, CPF, e-mail, telefone e consentimento e grava em `dbo.users` usando Prisma. O servidor fixa `role_name=ALUNO` e `user_status=INATIVO`; nenhum perfil ou senha vindo do cliente é aceito nessa etapa.
+
+Depois de salvar o cadastro pendente, o servidor gera um código e o envia pelo Resend. O formulário passa para verificação e depois para criação e confirmação da senha. A conta só se torna ATIVA ao concluir essas etapas. Cadastros pendentes anteriores podem continuar por `/primeiro-acesso`, sem precisar se cadastrar novamente. Uma falha no envio preserva o cadastro pendente e permite tentar novamente depois do intervalo.
+
+O código vale 10 minutos e uma tentativa; o reenvio exige intervalo mínimo de 30 segundos por cadastro, validado no SQL Server. A API devolve o tempo restante em `Retry-After`, e a interface exibe uma contagem regressiva com o botão desabilitado. `auth_code` armazena um resumo HMAC de seis caracteres, não o código em texto. A atualização condicional consome o código atomicamente mesmo em requisições simultâneas. A tentativa única evita precisar de outra tabela para controlar erros nesta estrutura. Senhas usam scrypt com salt aleatório. A verificação autoriza criar a senha por cookie HttpOnly assinado, com validade de dez minutos e vinculado ao marcador pendente do cadastro. Após ativar, esse comprovante não pode ser reutilizado.
+
+O login está em `/login`. A sessão dura oito horas e é validada contra o perfil, status e versão da senha no SQL Server. Alunos vão para `/aluno`, com acesso somente aos seus próprios vínculos em `user_plans`; PROFESSOR e ADMIN vão para `/dashboard`. Essas contas precisam de senhas no mesmo formato scrypt; senhas em texto no banco não são aceitas. O cadastro público nunca cria professores ou administradores. Google e recuperação de senha de contas já ativadas não foram incluídos nesta etapa.
+
+Configurar somente no servidor: `DATABASE_URL`, `SESSION_SECRET` (32 caracteres ou mais), `RESEND_API_KEY`, `RESEND_FROM` (remetente verificado no Resend) e `APP_ORIGIN` com a origem HTTPS exata da implantação. Os cookies são Secure em produção. Nenhuma dessas variáveis deve usar `NEXT_PUBLIC_`. O logout limpa a sessão da conta e também a sessão da gestão anterior.
+
+Os testes de autenticação usam repositório em memória, relógio controlado e envio simulado. Não enviam mensagens reais, não alteram tabelas e não criam alunos no banco. Para testar manualmente, use seu próprio e-mail: cadastro → conferir entrega no Resend → verificar código → definir senha → acessar `/aluno` → sair → entrar novamente.
+
+O cadastro não cria matrícula nem cobra valores. O dashboard operacional continua com dados do navegador, e a área do aluno não oferece pagamentos online ou alterações de plano nesta etapa. O diálogo público lê `id`, `name_plan`, `price` e `times_per_week` de `dbo.plans` via `/api/training-plans`; sem modalidade, formato ou horário no esquema atual, as opções são gerais e a confirmação fica com o professor. `user_plans` permite planos em grupo e particulares simultâneos com mensalidades próprias. Nenhuma mudança no esquema foi executada.
+
+Os limites adicionais de requisições ainda são por processo (cadastro: 10/min; etapas de acesso: 20/min). Antes de escalar múltiplas instâncias em produção, usar um limitador compartilhado. O cooldown e consumo único do código já são persistidos e verificados no SQL Server.
+
+## Dados de demonstração e acesso administrativo
+
+Não há mais geração automática de alunos, planos ou valores fictícios no dashboard. Na abertura, registros antigos com IDs `demo-` são removidos do armazenamento local; cadastros próprios são preservados. Caso um registro próprio dependa de um exemplo, a limpeza é interrompida antes de sobrescrever os dados para permitir revisão dos vínculos.
+
+O botão ADMIN no cabeçalho leva a `/dashboard`, que continua exigindo sessão e perfil autorizado no servidor. O cadastro público continua criando apenas ALUNO. Promover um administrador é uma operação controlada no banco, nunca uma opção do formulário ou um privilégio concedido pelo botão.

@@ -1,0 +1,492 @@
+#lutas.record {
+  --fight-line: rgb(255 255 255 / 10%);
+  --fight-accent: #d92626;
+  padding-inline: 9%;
+  background: #060606;
+  border-block: 1px solid var(--fight-line);
+  padding-block: clamp(96px, 9vw, 144px);
+}
+
+#lutas .section-heading {
+  align-items: end;
+  margin-bottom: 40px;
+}
+#lutas .record-index,
+#lutas .record-label {
+  margin: 0 0 22px;
+  font:
+    400 12px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #aaa;
+}
+#lutas .section-heading h2 {
+  margin: 0;
+  font-size: clamp(64px, 6.7vw, 104px);
+  line-height: 0.95;
+}
+#lutas .section-heading .text-link {
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+#lutas .record-overview {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  margin: 0;
+  border-block: 1px solid var(--fight-line);
+}
+#lutas .record-total {
+  min-width: 0;
+  padding: 36px 40px 36px 0;
+}
+#lutas .record-label {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  margin-bottom: 24px;
+}
+#lutas .record-total > strong {
+  display: block;
+  font:
+    400 clamp(112px, 14vw, 208px)/0.9 var(--font-editorial-display),
+    'Arial Narrow',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #f1f0ed;
+}
+#lutas .record-total > strong span {
+  color: #f1f0ed;
+  font-size: 0.65em;
+  vertical-align: 0.1em;
+}
+#lutas .record-total > p:last-of-type {
+  font:
+    400 10px/1.8 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.12em;
+  color: #aaa;
+  margin: 20px 0 0;
+}
+#lutas .recent-form {
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 30px;
+}
+#lutas .recent-form b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--fight-accent);
+  border-radius: 0;
+  background: var(--fight-accent);
+  color: #fff;
+  font:
+    600 11px var(--font-editorial-body),
+    sans-serif;
+}
+#lutas .recent-form b.loss {
+  border-color: #555;
+  background: transparent;
+  color: #aaa;
+}
+#lutas .recent-form small {
+  color: #aaa;
+  font:
+    400 9px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.1em;
+  margin-left: 9px;
+}
+#lutas .win-methods {
+  padding: 36px 0 36px 40px;
+  border-left: 1px solid var(--fight-line);
+}
+#lutas .win-methods h3 {
+  font-size: 30px;
+  margin: 0 0 24px;
+}
+#lutas .win-methods > div {
+  margin-top: 20px;
+}
+#lutas .win-methods > div > span {
+  font:
+    400 10px/1.5 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.08em;
+  color: #bbb;
+}
+#lutas .win-methods strong {
+  font:
+    400 22px var(--font-editorial-body),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #eee;
+}
+#lutas .win-methods strong small {
+  font:
+    400 11px var(--font-editorial-body),
+    sans-serif;
+  color: #aaa;
+  margin-left: 16px;
+}
+#lutas meter {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 0;
+  background: #262626;
+  color: #f1f0ed;
+}
+#lutas meter::-webkit-meter-bar {
+  height: 3px;
+  border: 0;
+  border-radius: 0;
+  background: #262626;
+}
+#lutas meter::-webkit-meter-optimum-value {
+  background: #f1f0ed;
+  border-radius: 0;
+}
+#lutas meter::-moz-meter-bar {
+  background: #f1f0ed;
+  border-radius: 0;
+}
+#lutas .data-note {
+  max-width: 100ch;
+  margin-top: 20px;
+  color: #999;
+  font-size: 11px;
+  line-height: 1.8;
+}
+#lutas .fight-title {
+  margin: 64px 0 24px;
+  gap: 24px;
+}
+#lutas .fight-title h3 {
+  margin: 0;
+  font-size: 36px;
+}
+#lutas .fight-filters {
+  display: flex;
+  gap: 0;
+}
+#lutas .fight-filters button {
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid #555;
+  border-right: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #bbb;
+  font-size: 12px;
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+#lutas .fight-filters button:last-child {
+  border-right: 1px solid #555;
+}
+#lutas .fight-filters button span {
+  font:
+    400 11px var(--font-editorial-body),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #aaa;
+  margin-left: 10px;
+}
+#lutas .fight-filters button:hover {
+  background: #1b1b1b;
+  color: #f1f0ed;
+}
+#lutas .fight-filters button[aria-pressed='true'] {
+  background: var(--fight-accent);
+  color: #fff;
+}
+#lutas .fight-filters button[aria-pressed='true'] span {
+  color: #fff;
+}
+#lutas .fight-filters button:active {
+  transform: translateY(1px);
+}
+#lutas .fight-cards {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--fight-line);
+}
+#lutas .fight-card {
+  min-width: 0;
+  padding-inline: clamp(16px, 2vw, 32px);
+  border: 0;
+  border-bottom: 1px solid var(--fight-line);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+#lutas .fight-card-top {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 0 12px;
+  border: 0;
+  background: transparent;
+  color: #999;
+  font:
+    400 10px/1.6 var(--font-editorial-body),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+#lutas .fight-card-top > span:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+#lutas .outcome {
+  min-width: 70px;
+  padding: 4px 8px;
+  border: 1px solid var(--fight-accent);
+  border-radius: 0;
+  background: var(--fight-accent);
+  color: #fff !important;
+  text-align: center;
+  font:
+    400 9px/1.5 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+#lutas .outcome.defeat {
+  border-color: #555;
+  background: transparent;
+  color: #aaa !important;
+}
+#lutas .fight-card-body {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 1.1fr) 150px;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 0 28px;
+}
+#lutas .fight-card-body > div {
+  min-width: 0;
+}
+#lutas .fight-card-body > div > small {
+  font:
+    400 9px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.1em;
+  color: #999;
+}
+#lutas .fight-card h3 {
+  margin: 8px 0 0;
+  font-size: clamp(28px, 2.9vw, 42px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+#lutas .fight-card h3 > span {
+  font-size: 0.55em;
+  color: #f1f0ed;
+  margin-right: 6px;
+}
+#lutas .fight-card dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(44px, 0.6fr) minmax(65px, 0.8fr);
+  gap: 20px;
+  align-self: center;
+  margin: 0;
+}
+#lutas .fight-card dt {
+  margin-bottom: 10px;
+  font:
+    400 9px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #999;
+}
+#lutas .fight-card dd {
+  margin: 0;
+  font:
+    500 14px/1.4 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0;
+  color: #e2e0dc;
+}
+#lutas .fight-card dd small {
+  display: block;
+  margin-top: 6px;
+  font:
+    400 11px/1.5 var(--font-editorial-body),
+    sans-serif;
+  color: #aaa;
+}
+#lutas .fight-card dl > div:nth-child(n + 2) dd {
+  font:
+    400 21px/1.2 var(--font-editorial-body),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#lutas .video-link {
+  grid-column: auto;
+  justify-self: end;
+  align-self: center;
+  max-width: 150px;
+  padding: 10px 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--fight-accent);
+  color: #f1f0ed;
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  transition:
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+#lutas .video-link:hover,
+#lutas .video-link:focus-visible {
+  color: #fff;
+  background: var(--fight-accent);
+  border-color: var(--fight-accent);
+}
+#lutas .video-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+#lutas .record-index,
+#lutas .fight-card dt {
+  color: #f1f0ed;
+}
+#lutas > .actions {
+  margin-top: 30px;
+}
+#lutas > .actions .plain-button {
+  padding: 13px 18px;
+  min-height: 44px;
+  border: 1px solid #555;
+  border-radius: 0;
+  background: transparent;
+  color: #c6c6c6;
+  font:
+    400 10px/1.6 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+#lutas > .actions .plain-button:hover {
+  border-color: #aaa;
+  color: #f1f0ed;
+}
+@media (hover: hover) {
+  #lutas .fight-card:hover {
+    background: #101010;
+  }
+}
+@media (max-width: 1000px) {
+  #lutas .record-total {
+    padding-right: 28px;
+  }
+  #lutas .win-methods {
+    padding-left: 28px;
+  }
+  #lutas .fight-card-body {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 1.2fr);
+    gap: 20px;
+  }
+  #lutas .video-link {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+}
+@media (max-width: 700px) {
+  #lutas.record {
+    padding-inline: 7%;
+  }
+  #lutas .section-heading {
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+  #lutas .section-heading h2 {
+    font-size: 60px;
+  }
+  #lutas .record-index {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    margin-bottom: 16px;
+  }
+  #lutas .record-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lutas .record-total {
+    padding: 30px 0;
+  }
+  #lutas .record-total > strong {
+    font-size: clamp(100px, 26vw, 144px);
+  }
+  #lutas .win-methods {
+    padding: 30px 0;
+    border-left: 0;
+    border-top: 1px solid var(--fight-line);
+  }
+  #lutas .fight-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 24px;
+    margin-top: 48px;
+  }
+  #lutas .fight-title h3 {
+    font-size: 32px;
+  }
+  #lutas .fight-filters {
+    width: 100%;
+  }
+  #lutas .fight-filters button {
+    flex: 1;
+    padding: 11px 10px;
+    font-size: 11px;
+  }
+  #lutas .fight-filters button span {
+    margin-left: 5px;
+    font-size: 10px;
+  }
+  #lutas .fight-card-top {
+    gap: 12px;
+    font-size: 9px;
+    padding-top: 20px;
+  }
+  #lutas .fight-card-top > span:last-child {
+    max-width: 88px;
+  }
+  #lutas .outcome {
+    min-width: 64px;
+    font-size: 8px;
+  }
+  #lutas .fight-card-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-bottom: 24px;
+  }
+  #lutas .fight-card h3 {
+    font-size: 36px;
+  }
+  #lutas .fight-card dl {
+    gap: 16px;
+  }
+  #lutas .video-link {
+    grid-column: 1;
+  }
+  #lutas .data-note {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #lutas :is(.fight-filters button, .fight-card, .video-link) {
+    transition: none;
+  }
+  #lutas .fight-filters button:active {
+    transform: none;
+  }
+}

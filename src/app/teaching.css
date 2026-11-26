@@ -1,0 +1,111 @@
+#metodo.teaching {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 56px;
+  padding-block: clamp(112px, 9vw, 144px);
+  background: #060606;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+#metodo .teaching-intro {
+  grid-column: span 5;
+}
+#metodo .teaching-intro h2 {
+  margin: 0 0 32px;
+  font-family: var(--font-editorial-display), sans-serif;
+  font-size: clamp(64px, 6.4vw, 100px);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+#metodo .teaching-intro > p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.85;
+  color: #aaa;
+}
+#metodo > div:last-child {
+  grid-column: span 7;
+  min-width: 0;
+}
+#metodo .teaching-topics > div {
+  padding: 30px 0;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0;
+}
+#metodo .teaching-topics > div:last-child {
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+#metodo .teaching-topics dt {
+  margin: 0 0 12px;
+  color: #f1f0ed;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#metodo .teaching-code {
+  display: table;
+  margin-bottom: 18px;
+  padding: 5px 8px;
+  background: #d92626;
+  font-family: var(--font-editorial-body), sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+#metodo .teaching-topics dd {
+  max-width: 54ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #aaa;
+}
+#metodo .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 12px 8px;
+  border-bottom: 1px solid #d92626;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #f1f0ed;
+  transition:
+    color 160ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    border-color 160ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    background-color 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+#metodo .text-link:focus-visible {
+  background: #d92626;
+  color: #fff;
+  outline: 2px solid #f1f0ed;
+  outline-offset: 6px;
+}
+@media (hover: hover) {
+  #metodo .text-link:hover {
+    color: #fff;
+    background: #d92626;
+    border-color: #d92626;
+  }
+}
+@media (max-width: 900px) {
+  #metodo.teaching {
+    grid-template-columns: 1fr;
+  }
+  #metodo .teaching-intro,
+  #metodo > div:last-child {
+    grid-column: 1;
+  }
+  #metodo .teaching-intro h2 {
+    font-size: clamp(64px, 12vw, 88px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #metodo .text-link {
+    transition: none;
+  }
+}

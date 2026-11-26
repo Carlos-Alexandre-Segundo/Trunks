@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id    Int    @id @default(autoincrement())
+  name  String @unique @db.VarChar(30)
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                Int        @id @default(autoincrement())
+  name              String     @db.VarChar(100)
+  cpf               String     @unique @db.VarChar(11)
+  email             String     @unique @db.VarChar(150)
+  roleName          String     @map("role_name") @db.VarChar(30)
+  password          String     @db.VarChar(255)
+  authCode          String?    @map("auth_code") @db.VarChar(6)
+  authCodeCreatedAt DateTime?  @map("auth_code_created_at") @db.DateTime
+  status            String     @default("ATIVO") @map("user_status") @db.VarChar(10)
+  createdAt         DateTime   @default(dbgenerated("getdate()")) @map("created_at") @db.DateTime
+  contact           String     @map("contact_user") @db.VarChar(50)
+  role              Role       @relation(fields: [roleName], references: [name], onDelete: NoAction, onUpdate: NoAction, map: "fk_users_roles")
+  userPlans         UserPlan[]
+
+  @@map("users")
+}
+
+model Plan {
+  id           Int        @id @default(autoincrement())
+  name         String     @map("name_plan") @db.VarChar(50)
+  price        Decimal    @db.Decimal(10, 2)
+  timesPerWeek String     @map("times_per_week") @db.VarChar(1)
+  userPlans    UserPlan[]
+
+  @@map("plans")
+}
+
+model PaymentStatus {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique @db.VarChar(30)
+  userPlans UserPlan[]
+
+  @@map("payment_statuses")
+}
+
+model UserPlan {
+  id        Int           @id @default(autoincrement())
+  userId    Int           @map("user_id")
+  planId    Int           @map("plan_id")
+  statusId  Int           @map("status_id")
+  startDate DateTime      @default(dbgenerated("getdate()")) @map("start_date") @db.Date
+  dueDate   DateTime      @map("due_date") @db.Date
+  paidAt    DateTime?     @map("paid_at") @db.DateTime
+  user      User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_user")
+  plan      Plan          @relation(fields: [planId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_plan")
+  status    PaymentStatus @relation(fields: [statusId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_status")
+
+  @@map("user_plans")
+}

@@ -1,0 +1,44 @@
+.registration-form .verification-code-field {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.registration-form .verification-code-field legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font:
+    400 13px/1.5 var(--font-editorial-body),
+    sans-serif;
+}
+.registration-form .verification-code-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 12px);
+  max-width: 390px;
+}
+.registration-form .verification-code-slots .verification-code-digit {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  background: #131516;
+  color: #f1f0ed;
+  text-align: center;
+  font:
+    500 clamp(22px, 5vw, 28px)/1 var(--font-editorial-body),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  caret-color: #f1f0ed;
+}
+.registration-form .verification-code-slots .verification-code-digit:focus {
+  border-color: #d66b6b;
+  outline: 2px solid #d66b6b;
+  outline-offset: 2px;
+}
