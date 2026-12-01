@@ -978,7 +978,7 @@
     object-position: 65% 20%;
   }
   #universo .universe-stage::after {
-    background: linear-gradient(180deg, #06060620 0%, #06060680 26%, #060606eb 48%, #060606f5 100%);
+    background: linear-gradient(180deg, #06060620 0%, #06060680 26%, #060606b8 56%, #060606d1 100%);
   }
   #universo .universe-step {
     width: 100%;
