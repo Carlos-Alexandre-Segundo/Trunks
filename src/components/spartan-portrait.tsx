@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
+import { observeMotionPreference } from '../lib/motion-preference';
 import { portraitVisibility, helmetProgress } from '../lib/portrait-motion';
 
 export default function SpartanPortrait() {
@@ -12,6 +13,7 @@ export default function SpartanPortrait() {
     const layers = figure.querySelector<HTMLElement>('.portrait-layers')!;
     const helmet = figure.querySelector<HTMLElement>('.portrait-helmet')!;
     let header = 0;
+    let sticky = true;
     let active = false;
     let previous = '';
     let frame = 0;
@@ -23,7 +25,11 @@ export default function SpartanPortrait() {
         : portraitVisibility(rect.top, rect.bottom, window.innerHeight, header);
       const progress = reduced.matches
         ? 1
-        : helmetProgress(section.getBoundingClientRect().top, window.innerHeight, header);
+        : helmetProgress(
+            sticky ? section.getBoundingClientRect().top : rect.top,
+            window.innerHeight,
+            header,
+          );
       const state = `${visibility.toFixed(3)}:${progress.toFixed(3)}`;
       if (state === previous) return;
       previous = state;
@@ -35,6 +41,7 @@ export default function SpartanPortrait() {
     };
     const resize = () => {
       header = document.querySelector('.header')?.getBoundingClientRect().height || 0;
+      sticky = getComputedStyle(figure).position === 'sticky';
       previous = '';
       schedule();
     };
@@ -56,13 +63,20 @@ export default function SpartanPortrait() {
     resize();
     observer.observe(figure);
     window.addEventListener('resize', resize);
-    reduced.addEventListener('change', listen);
+    const stopPreference = observeMotionPreference(reduced, listen);
+    const sizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+    sizeObserver?.observe(figure);
+    window.visualViewport?.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', resize);
-      reduced.removeEventListener('change', listen);
+      stopPreference();
+      sizeObserver?.disconnect();
+      window.visualViewport?.removeEventListener('resize', resize);
+      window.removeEventListener('pageshow', resize);
     };
   }, []);
   return (

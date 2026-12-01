@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { observeMotionPreference } from '../lib/motion-preference';
 import { universeFantasyOpacity } from '../lib/universe-motion';
 
 export default function UniverseScroll() {
@@ -50,22 +51,32 @@ export default function UniverseScroll() {
       active = entry.isIntersecting;
       schedule();
     });
-    const sizeObserver = new ResizeObserver(resize);
+    const sizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
     observer.observe(section);
-    sizeObserver.observe(section);
-    sizeObserver.observe(stage);
+    sizeObserver?.observe(section);
+    sizeObserver?.observe(stage);
     window.addEventListener('scroll', scroll, { passive: true });
     window.addEventListener('resize', resize);
-    reduced.addEventListener('change', schedule);
+    const stopPreference = observeMotionPreference(reduced, schedule);
+    window.visualViewport?.addEventListener('resize', resize);
+    window.addEventListener('pageshow', resize);
+    const loaded = () => {
+      failed = false;
+      resize();
+    };
+    image.addEventListener('load', loaded);
     image.addEventListener('error', error);
     resize();
     return () => {
       observer.disconnect();
-      sizeObserver.disconnect();
+      sizeObserver?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', scroll);
       window.removeEventListener('resize', resize);
-      reduced.removeEventListener('change', schedule);
+      stopPreference();
+      window.visualViewport?.removeEventListener('resize', resize);
+      window.removeEventListener('pageshow', resize);
+      image.removeEventListener('load', loaded);
       image.removeEventListener('error', error);
     };
   }, []);

@@ -197,6 +197,7 @@
     padding: 0;
   }
   #historia > .spartan-portrait {
+    height: min(620px, calc(100vh - 130px));
     height: min(620px, calc(100svh - 130px));
   }
   #historia h2 {

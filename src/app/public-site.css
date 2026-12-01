@@ -835,7 +835,7 @@
   align-items: start;
   isolation: isolate;
   padding: 0;
-  overflow: clip;
+  overflow: visible;
   background: #060606;
 }
 #universo .universe-stage {
@@ -1122,5 +1122,27 @@
   }
   .public-site .header .nav-contact span {
     margin-left: 4px;
+  }
+}
+
+/* O toque recebe o mesmo retorno visual dos links de ação, sem depender de hover. */
+.public-site
+  :is(
+    .button,
+    .nav-contact,
+    .story-press-link,
+    .universe-link,
+    .universe-source,
+    .video-link
+  ):active {
+  background-color: #d92626;
+  color: #fff;
+}
+.public-site :is(a, button, summary) {
+  touch-action: manipulation;
+}
+@media (pointer: coarse) {
+  .public-site :is(input, select, textarea) {
+    font-size: 16px;
   }
 }

@@ -25,3 +25,17 @@ test('imagem completa ao chegar à seção, mantendo a entrada tardia em desktop
   assert(Number.isFinite(portraitVisibility(0, 0, 0, 0)));
   assert(Number.isFinite(helmetProgress(0, 0, 0)));
 });
+
+test('elmo acompanha o retrato empilhado no celular em vez da seção com padding', () => {
+  for (const viewport of [568, 667, 844, 932]) {
+    const header = 75;
+    const start = header + (viewport - header) * 0.35;
+    assert.equal(helmetProgress(start, viewport, header), 0);
+    const middle = (start + header + 12) / 2;
+    assert(Math.abs(helmetProgress(middle, viewport, header) - 0.5) < 0.000001);
+    assert.equal(helmetProgress(header + 12, viewport, header), 1);
+    assert(
+      helmetProgress(middle - 112, viewport, header) > helmetProgress(middle, viewport, header),
+    );
+  }
+});
