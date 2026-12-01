@@ -1,14 +1,15 @@
 'use client';
 import Image from 'next/image';
+import ScrollEffectsControl from './scroll-effects-control';
 import { useEffect, useRef } from 'react';
-import { observeMotionPreference } from '../lib/motion-preference';
+import { scrollMotionPreference } from '../lib/motion-preference';
 import { portraitVisibility, helmetProgress } from '../lib/portrait-motion';
 
 export default function SpartanPortrait() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const figure = ref.current!;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = scrollMotionPreference();
     const section = figure.closest('section')!;
     const layers = figure.querySelector<HTMLElement>('.portrait-layers')!;
     const helmet = figure.querySelector<HTMLElement>('.portrait-helmet')!;
@@ -63,7 +64,7 @@ export default function SpartanPortrait() {
     resize();
     observer.observe(figure);
     window.addEventListener('resize', resize);
-    const stopPreference = observeMotionPreference(reduced, listen);
+    const stopPreference = reduced.subscribe(listen);
     const sizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
     sizeObserver?.observe(figure);
     window.visualViewport?.addEventListener('resize', resize);
@@ -83,7 +84,6 @@ export default function SpartanPortrait() {
     <figure
       className="spartan-portrait"
       ref={ref}
-      role="img"
       aria-label="João Felipe Trunks: o capacete espartano com crista vermelha surge sobre o rosto conforme a página rola"
     >
       <span className="portrait-layers" aria-hidden="true">
@@ -96,6 +96,7 @@ export default function SpartanPortrait() {
           sizes="(max-width: 700px) 100vw, 44vw"
         />
       </span>
+      <ScrollEffectsControl />
     </figure>
   );
 }

@@ -2,6 +2,7 @@ import './public-site.css';
 import './story-spotlight.css';
 import './teaching.css';
 import SpartanPortrait from '@/components/spartan-portrait';
+import ScrollEffectsControl from '@/components/scroll-effects-control';
 import UniverseScene from '@/components/universe-scene';
 import FightSection from '@/components/fight-section';
 import TrainingSection from '@/components/training-section';
@@ -212,6 +213,7 @@ export default function Home() {
           <div className="universe-narrative">
             <article className="universe-step">
               <p className="universe-label">01 / A REFERÊNCIA</p>
+              <ScrollEffectsControl />
               <h2 id="universe-title">O futuro exige preparo.</h2>
               <p>
                 Em Dragon Ball, Trunks enfrenta um futuro marcado pela destruição. Para mudar esse

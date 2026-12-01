@@ -1146,3 +1146,43 @@
     font-size: 16px;
   }
 }
+
+.public-site .scroll-effects-control {
+  position: absolute;
+  z-index: 3;
+  bottom: 16px;
+  right: 16px;
+  max-width: min(360px, calc(100% - 32px));
+  padding: 12px 16px;
+  border: 1px solid #ffffff30;
+  background: #060606f2;
+  color: #f1f0ed;
+  pointer-events: auto;
+}
+.public-site .scroll-effects-control p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.public-site .scroll-effects-control button {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid #d92626;
+  padding: 8px 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.public-site .scroll-effects-control button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+#universo .universe-step .scroll-effects-control {
+  position: static;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-bottom: 20px;
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { observeMotionPreference } from '../lib/motion-preference';
+import { scrollMotionPreference } from '../lib/motion-preference';
 import { universeFantasyOpacity } from '../lib/universe-motion';
 
 export default function UniverseScroll() {
@@ -11,7 +11,7 @@ export default function UniverseScroll() {
     const image = section?.querySelector<HTMLImageElement>('#universe-fantasy');
     if (!section || !stage || !image) return;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = scrollMotionPreference();
     let frame = 0;
     let active = false;
     let failed = image.complete && image.naturalWidth === 0;
@@ -57,7 +57,7 @@ export default function UniverseScroll() {
     sizeObserver?.observe(stage);
     window.addEventListener('scroll', scroll, { passive: true });
     window.addEventListener('resize', resize);
-    const stopPreference = observeMotionPreference(reduced, schedule);
+    const stopPreference = reduced.subscribe(schedule);
     window.visualViewport?.addEventListener('resize', resize);
     window.addEventListener('pageshow', resize);
     const loaded = () => {
