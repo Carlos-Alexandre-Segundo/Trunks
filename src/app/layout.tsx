@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import './features.css';
+import './ui-motion.css';
+import InteractionMotion from '@/components/interaction-motion';
 const editorialDisplay = localFont({
   src: '../../public/fonts/BebasNeue-Regular.ttf',
   weight: '400',
@@ -25,7 +27,10 @@ export const viewport: Viewport = { themeColor: '#060606' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${editorialDisplay.variable} ${editorialBody.variable}`}>{children}</body>
+      <body className={`${editorialDisplay.variable} ${editorialBody.variable}`}>
+        <InteractionMotion />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,13 +1,48 @@
 'use client';
 import './fight-section.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { observeCountUp } from '../lib/count-up';
+import { transitionDuration } from '../lib/transition-duration';
 import { fights } from '../lib/fights';
 import { api } from '../lib/client-api';
 import type { Catalog, FightVideo } from '../lib/types';
+function RecordNumber({ value, pad = 1 }: { value: number; pad?: number }) {
+  return (
+    <span
+      className="record-number"
+      data-count-to={value}
+      data-count-pad={pad}
+      style={{ minWidth: `${Math.max(pad, String(value).length)}ch` }}
+      aria-hidden="true"
+    >
+      {String(value).padStart(pad, '0')}
+    </span>
+  );
+}
+
 export default function FightSection() {
+  const overview = useRef<HTMLDivElement>(null);
+  useEffect(() => observeCountUp(overview.current!), []);
   const [filter, setFilter] = useState<'all' | 'wins' | 'losses'>('all');
   const [videos, setVideos] = useState<FightVideo[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const [collapsing, setCollapsing] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!collapsing) return;
+    const card = list.current?.querySelector<HTMLElement>('[data-new="true"]');
+    const duration = card ? transitionDuration(getComputedStyle(card).transitionDuration) : 0;
+    const finish = () => {
+      setExpanded(false);
+      setCollapsing(false);
+    };
+    if (!duration) {
+      finish();
+      return;
+    }
+    const timer = window.setTimeout(finish, duration);
+    return () => window.clearTimeout(timer);
+  }, [collapsing]);
   useEffect(() => {
     let active = true;
     api<Catalog>('/api/catalog')
@@ -38,11 +73,13 @@ export default function FightSection() {
           DADOS NO SHERDOG ↗
         </a>
       </div>
-      <div className="record-overview">
-        <div className="record-total">
+      <div className="record-overview" ref={overview}>
+        <div className="record-total" data-count-group>
           <p className="record-label">CARTEL PROFISSIONAL</p>
-          <strong>
-            {wins.length} <span>–</span> {losses} <span>–</span> 0
+          <strong role="img" aria-label={`${wins.length} vitórias, ${losses} derrotas, 0 empates`}>
+            <RecordNumber value={wins.length} /> <span aria-hidden="true">–</span>{' '}
+            <RecordNumber value={losses} /> <span aria-hidden="true">–</span>{' '}
+            <RecordNumber value={0} />
           </strong>
           <p>VITÓRIAS / DERROTAS / EMPATES</p>
           <div
@@ -57,18 +94,31 @@ export default function FightSection() {
             <small>ÚLTIMAS 5 LUTAS</small>
           </div>
         </div>
-        <div className="win-methods">
+        <div className="win-methods" data-count-group>
           <h3>Vitórias por método</h3>
           {['KO / TKO', 'Finalização', 'Decisão'].map((method) => {
             const count = wins.filter((f) => f.method === method).length;
             return (
               <div key={method}>
                 <span>{method.toUpperCase()}</span>
-                <strong>
-                  {String(count).padStart(2, '0')}{' '}
-                  <small>{Math.round((count / wins.length) * 100)}%</small>
+                <strong
+                  role="img"
+                  aria-label={`${count} vitórias, ${Math.round((count / wins.length) * 100)}%`}
+                >
+                  <RecordNumber value={count} pad={2} />{' '}
+                  <small>
+                    <RecordNumber value={Math.round((count / wins.length) * 100)} />%
+                  </small>
                 </strong>
+                <span className="method-bar" aria-hidden="true">
+                  <span
+                    className="method-bar-fill"
+                    data-count-bar
+                    style={{ width: `${(count / wins.length) * 100}%` }}
+                  />
+                </span>
                 <meter
+                  className="method-meter"
                   min={0}
                   max={wins.length}
                   value={count}
@@ -98,6 +148,7 @@ export default function FightSection() {
               type="button"
               onClick={() => {
                 setFilter(value);
+                setCollapsing(false);
                 setExpanded(false);
               }}
               aria-pressed={filter === value}
@@ -107,11 +158,22 @@ export default function FightSection() {
           ))}
         </div>
       </div>
-      <div id="fight-history" className="fight-cards" aria-live="polite">
-        {(expanded ? selected : selected.slice(0, 3)).map((f) => {
+      <div
+        id="fight-history"
+        className="fight-cards"
+        aria-live="polite"
+        ref={list}
+        data-collapsing={collapsing ? 'true' : undefined}
+      >
+        {(expanded ? selected : selected.slice(0, 3)).map((f, index) => {
           const video = videos.find((v) => v.fight_id === f.id)?.url;
           return (
-            <article className="fight-card" key={f.id}>
+            <article
+              className="fight-card"
+              key={f.id}
+              data-new={expanded && index >= 3 ? 'true' : undefined}
+              inert={collapsing && index >= 3 ? true : undefined}
+            >
               <div className="fight-card-top">
                 <span className={`outcome ${f.win ? '' : 'defeat'}`}>
                   {f.win ? 'VITÓRIA' : 'DERROTA'}
@@ -173,10 +235,18 @@ export default function FightSection() {
             type="button"
             className="plain-button"
             aria-controls="fight-history"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded && !collapsing}
+            onClick={() => {
+              if (collapsing) setCollapsing(false);
+              else if (expanded) setCollapsing(true);
+              else setExpanded(true);
+            }}
           >
-            {expanded ? 'MOSTRAR MENOS' : `CARREGAR MAIS LUTAS (${selected.length - 3})`}
+            {collapsing
+              ? 'MOSTRAR LUTAS'
+              : expanded
+                ? 'MOSTRAR MENOS'
+                : `CARREGAR MAIS LUTAS (${selected.length - 3})`}
           </button>
         </div>
       )}

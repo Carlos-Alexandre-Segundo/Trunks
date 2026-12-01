@@ -1,0 +1,176 @@
+:root {
+  --ui-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ui-motion-enabled: 0;
+  --ui-modal-enter: calc(220ms * var(--ui-motion-enabled));
+  --ui-modal-exit: calc(220ms * var(--ui-motion-enabled));
+  --ui-press: calc(120ms * var(--ui-motion-enabled));
+  --ui-list-enter: calc(180ms * var(--ui-motion-enabled));
+  --ui-list-exit: calc(220ms * var(--ui-motion-enabled));
+  --ui-step-enter: calc(160ms * var(--ui-motion-enabled));
+  --ui-notice-enter: calc(140ms * var(--ui-motion-enabled));
+  --ui-modal-scale: 0.98;
+  --ui-list-offset: 6px;
+}
+html[data-motion-input='pointer'] {
+  --ui-motion-enabled: 1;
+}
+
+/* display e overlay mantêm o dialog na camada superior durante a saída. */
+.panel-dialog {
+  opacity: 0;
+  transform: scale(var(--ui-modal-scale));
+  transform-origin: center;
+  transition:
+    opacity var(--ui-modal-exit) var(--ui-ease-in-out),
+    transform var(--ui-modal-exit) var(--ui-ease-in-out),
+    overlay var(--ui-modal-exit) allow-discrete,
+    display var(--ui-modal-exit) allow-discrete;
+}
+.panel-dialog[open] {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: var(--ui-modal-enter);
+  transition-timing-function: var(--ui-ease-out);
+}
+.panel-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--ui-modal-exit) var(--ui-ease-in-out),
+    overlay var(--ui-modal-exit) allow-discrete,
+    display var(--ui-modal-exit) allow-discrete;
+}
+.panel-dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--ui-modal-enter);
+  transition-timing-function: var(--ui-ease-out);
+}
+
+.public-site #lutas .fight-card[data-new='true'] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--ui-list-enter) var(--ui-ease-out),
+    transform var(--ui-list-enter) var(--ui-ease-out),
+    background-color 180ms var(--ui-ease-out);
+}
+.registration-form fieldset {
+  opacity: 1;
+  transition: opacity var(--ui-step-enter) var(--ui-ease-out);
+}
+.professor-dashboard .ui-notice-message {
+  display: block;
+  opacity: 1;
+  transition: opacity var(--ui-notice-enter) var(--ui-ease-out);
+}
+@starting-style {
+  .panel-dialog[open] {
+    opacity: 0;
+    transform: scale(var(--ui-modal-scale));
+  }
+  .panel-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .public-site #lutas .fight-card[data-new='true'] {
+    opacity: 0;
+    transform: translateY(var(--ui-list-offset));
+  }
+  .registration-form fieldset,
+  .professor-dashboard .ui-notice-message {
+    opacity: 0;
+  }
+}
+
+/* scale não interfere com os transforms já usados por hover nos botões. */
+html[data-motion-input='pointer']
+  :is(
+    .public-site .button,
+    .public-site .class-open,
+    .public-site .plain-button,
+    .public-site .nav-contact,
+    .registration-form .button,
+    .professor-dashboard .dash-primary,
+    .professor-dashboard .button
+  ) {
+  scale: 1;
+  transition:
+    scale var(--ui-press) var(--ui-ease-out),
+    background-color 160ms var(--ui-ease-out),
+    color 160ms var(--ui-ease-out);
+}
+html[data-motion-input='pointer']
+  :is(
+    .public-site .button,
+    .public-site .class-open,
+    .public-site .plain-button,
+    .public-site .nav-contact,
+    .registration-form .button,
+    .professor-dashboard .dash-primary,
+    .professor-dashboard .button
+  ):active:not(:disabled) {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-modal-scale: 1;
+    --ui-list-offset: 0px;
+    --ui-modal-enter: calc(80ms * var(--ui-motion-enabled));
+    --ui-modal-exit: calc(80ms * var(--ui-motion-enabled));
+    --ui-list-enter: calc(80ms * var(--ui-motion-enabled));
+    --ui-list-exit: calc(80ms * var(--ui-motion-enabled));
+    --ui-step-enter: calc(80ms * var(--ui-motion-enabled));
+    --ui-notice-enter: calc(80ms * var(--ui-motion-enabled));
+  }
+  .panel-dialog {
+    transition:
+      opacity var(--ui-modal-exit) var(--ui-ease-in-out),
+      overlay var(--ui-modal-exit) allow-discrete,
+      display var(--ui-modal-exit) allow-discrete !important;
+  }
+  .panel-dialog[open] {
+    transition-duration: var(--ui-modal-enter) !important;
+    transition-timing-function: var(--ui-ease-out) !important;
+  }
+  .panel-dialog::backdrop {
+    transition:
+      opacity var(--ui-modal-exit) var(--ui-ease-in-out),
+      overlay var(--ui-modal-exit) allow-discrete,
+      display var(--ui-modal-exit) allow-discrete !important;
+  }
+  .public-site #lutas .fight-card[data-new='true'] {
+    transition: opacity var(--ui-list-enter) var(--ui-ease-out) !important;
+  }
+  .registration-form fieldset {
+    transition: opacity var(--ui-step-enter) var(--ui-ease-out) !important;
+  }
+  .professor-dashboard .ui-notice-message {
+    transition: opacity var(--ui-notice-enter) var(--ui-ease-out) !important;
+  }
+  html[data-motion-input='pointer']
+    :is(.button, .class-open, .plain-button, .nav-contact, .dash-primary):active {
+    scale: 1;
+  }
+}
+
+/* A seção de aulas usa seletores com ID; preserve também a transição de pressão. */
+html[data-motion-input='pointer'] .public-site #aulas .class-open {
+  transition:
+    scale var(--ui-press) var(--ui-ease-out),
+    background-color 160ms var(--ui-ease-out),
+    color 160ms var(--ui-ease-out);
+}
+
+.public-site #lutas .fight-cards[data-collapsing='true'] .fight-card[data-new='true'] {
+  opacity: 0;
+  transform: translateY(var(--ui-list-offset));
+  transition:
+    opacity var(--ui-list-exit) var(--ui-ease-in-out),
+    transform var(--ui-list-exit) var(--ui-ease-in-out);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site #lutas .fight-cards[data-collapsing='true'] .fight-card[data-new='true'] {
+    transition: opacity var(--ui-list-exit) var(--ui-ease-in-out) !important;
+  }
+}

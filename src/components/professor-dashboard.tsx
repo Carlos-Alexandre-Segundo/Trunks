@@ -467,7 +467,9 @@ export default function ProfessorDashboard() {
             </p>
           )}
           <p className="dash-notice" role="status">
-            {notice}
+            <span className="ui-notice-message" key={notice}>
+              {notice}
+            </span>
           </p>
           {!loaded ? (
             <p className="dash-loading">Carregando seus cadastros…</p>

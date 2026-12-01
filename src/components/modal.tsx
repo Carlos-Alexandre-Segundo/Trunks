@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 export default function Modal({
   title,
   open,
@@ -14,6 +14,12 @@ export default function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [lastView, setLastView] = useState({ title, children });
+  // O pai pode limpar o formulário ao fechar; retenha o conteúdo durante o fade.
+  useEffect(() => {
+    if (open) setLastView({ title, children });
+  }, [open, title, children]);
+  const visibleTitle = open ? title : lastView.title;
   useEffect(() => {
     if (!open) return;
     const dialog = ref.current!;
@@ -29,23 +35,23 @@ export default function Modal({
       ref={ref}
       className={`panel-dialog ${wide ? 'admin-dialog' : ''}`}
       onClose={onClose}
-      aria-label={title}
+      aria-label={visibleTitle}
     >
       <div className="dialog-top">
         <div>
           <p className="eyebrow blue">JOÃO FELIPE TRUNKS</p>
-          <h2>{title}</h2>
+          <h2>{visibleTitle}</h2>
         </div>
         <button
           type="button"
           className="close-dialog"
           onClick={onClose}
-          aria-label={`Fechar ${title}`}
+          aria-label={`Fechar ${visibleTitle}`}
         >
           ✕
         </button>
       </div>
-      {children}
+      {open ? children : lastView.children}
     </dialog>
   );
 }
