@@ -1,7 +1,8 @@
+import { studentDeletionHandler } from '@/server/student-deletion';
 import { currentAccount } from '@/server/current-account';
 import { prisma } from '@/server/prisma';
 import { registrationData, allowedRegistrationOrigin } from '@/server/registration';
-import { planData, studentStatusData } from '@/server/dashboard-input';
+import { planData, planEditData, studentStatusData } from '@/server/dashboard-input';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export async function GET() {
         orderBy: { name: 'asc' },
       }),
       prisma().plan.findMany({
-        select: { id: true, name: true, price: true, timesPerWeek: true },
+        select: { id: true, name: true, price: true, modality: true, timesPerWeek: true },
         orderBy: { name: 'asc' },
       }),
     ]);
@@ -39,7 +40,7 @@ export async function GET() {
         id: `db-plan-${id}`,
         price: Math.round(Number(price.toFixed(2)) * 100),
         frequency: `${timesPerWeek} aulas por semana`,
-        modality: '',
+        modality: plan.modality || '',
         active: true,
       })),
     });
@@ -95,11 +96,20 @@ export async function PATCH(request: Request) {
     if (raw.length > 1000) return reply({ error: 'Requisição muito extensa.' }, 413);
     let data;
     try {
-      data = studentStatusData(JSON.parse(raw));
+      const input = JSON.parse(raw);
+      if (input?.kind === 'plan' || input?.kind === 'plan-modality') {
+        const account = await currentAccount();
+        const edit = planEditData(input, account?.roleName);
+        const updated = await prisma().plan.updateMany({ where: { id: edit.id }, data: edit.data });
+        return updated.count
+          ? reply({ saved: true })
+          : reply({ error: 'Plano não encontrado.' }, 404);
+      }
+      data = studentStatusData(input);
     } catch (error) {
       return reply(
         { error: error instanceof SyntaxError ? 'Alteração inválida.' : (error as Error).message },
-        400,
+        (error as { status?: number }).status || 400,
       );
     }
     const result = await prisma().user.updateMany({
@@ -112,3 +122,21 @@ export async function PATCH(request: Request) {
     return reply({ error: 'Não foi possível alterar a situação do aluno. Tente novamente.' }, 503);
   }
 }
+
+export const DELETE = studentDeletionHandler(
+  {
+    async remove(id) {
+      const result = await prisma().user.deleteMany({
+        where: { id, roleName: 'ALUNO', userPlans: { none: {} } },
+      });
+      return result.count;
+    },
+    async exists(id) {
+      return !!(await prisma().user.findFirst({
+        where: { id, roleName: 'ALUNO' },
+        select: { id: true },
+      }));
+    },
+  },
+  authorized,
+);

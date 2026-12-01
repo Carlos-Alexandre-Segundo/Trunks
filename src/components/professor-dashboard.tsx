@@ -1,10 +1,12 @@
 'use client';
 import { cpfMask, phoneDigits, maskInput } from '../lib/input-masks';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Modal from './modal';
 import SiteManagement from './site-management';
-import { api } from '../lib/client-api';
+import { api, errorMessage } from '../lib/client-api';
+import BrandLogo from './brand-logo';
+import DashboardIcon from './dashboard-icon';
 import AccountLogout from './account-logout';
 import {
   applyAction,
@@ -12,6 +14,7 @@ import {
   dateLabel,
   emptyData,
   withoutDemoData,
+  mergeDashboardCatalog,
   invoiceStatus,
   readDashboard,
   storageKey,
@@ -19,6 +22,7 @@ import {
   type Action,
   type DashboardData,
   type Invoice,
+  type Student,
 } from '../lib/dashboard-model';
 
 const sections = [
@@ -54,21 +58,45 @@ function Badge({ text }: { text: string }) {
 function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="dash-empty">
-      <span aria-hidden="true">—</span>
+      <span aria-hidden="true">
+        <DashboardIcon name="enrollments" />
+      </span>
       <p>{children}</p>
     </div>
   );
 }
 
-export default function ProfessorDashboard() {
+export default function ProfessorDashboard({
+  accountName,
+  roleName,
+}: {
+  accountName: string;
+  roleName: string;
+}) {
+  const initials = accountName
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part[0])
+    .filter((_, index, parts) => index === 0 || index === parts.length - 1)
+    .join('')
+    .toUpperCase();
+  const roleLabel = roleName === 'ADMIN' ? 'Administrador' : 'Professor';
   const [section, setSection] = useState<Section>('overview');
   const [data, setData] = useState<DashboardData>(emptyData);
-  const [updatingStudent, setUpdatingStudent] = useState('');
+  const pendingStudentIds = useRef(new Set<string>());
+  const [pendingStudents, setPendingStudents] = useState<string[]>([]);
+  const [studentFeedback, setStudentFeedback] = useState<
+    Record<string, { message: string; error: boolean }>
+  >({});
+  const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState<Form | null>(null);
+  const [editingPlan, setEditingPlan] = useState<DashboardData['plans'][number] | null>(null);
   const [formError, setFormError] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todas');
@@ -84,6 +112,7 @@ export default function ProfessorDashboard() {
       const initial = withoutDemoData(existing);
       if (initial !== existing) localStorage.setItem(storageKey, JSON.stringify(initial));
       setData(initial);
+      setLoadError('');
     } catch (error) {
       setLoadError(
         error instanceof Error
@@ -111,14 +140,14 @@ export default function ProfessorDashboard() {
     try {
       const catalog =
         await api<Pick<DashboardData, 'students' | 'plans'>>('/api/dashboard/catalog');
-      setData((current) => ({ ...current, ...catalog }));
+      setData((current) => mergeDashboardCatalog(current, catalog));
       return true;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Não foi possível consultar o banco.');
       return false;
     }
   }
-  function commit(action: Action) {
+  function commit(action: Action, announce = true) {
     if (!loaded || loadError) throw new Error('Resolva o acesso ao armazenamento antes de salvar.');
     // Lê a versão mais recente para não perder cadastros feitos em outra aba.
     const raw = localStorage.getItem(storageKey);
@@ -130,31 +159,79 @@ export default function ProfessorDashboard() {
       throw new Error('Não foi possível salvar. O armazenamento pode estar cheio ou bloqueado.');
     }
     setData(next);
-    setNotice('Alteração salva neste navegador.');
+    if (announce) setNotice('Alteração salva neste navegador.');
+  }
+  function startStudentUpdate(id: string) {
+    if (pendingStudentIds.current.has(id)) return false;
+    pendingStudentIds.current.add(id);
+    setPendingStudents([...pendingStudentIds.current]);
+    return true;
+  }
+  function finishStudentUpdate(id: string) {
+    pendingStudentIds.current.delete(id);
+    setPendingStudents([...pendingStudentIds.current]);
   }
   async function changeStudentStatus(id: string, active: boolean) {
-    if (updatingStudent) return;
-    setUpdatingStudent(id);
+    if (!startStudentUpdate(id)) return;
+    setStudentFeedback((current) => ({ ...current, [id]: { message: 'Salvando…', error: false } }));
     try {
-      await api('/api/dashboard/catalog', {
-        method: 'PATCH',
-        body: JSON.stringify({ id, active }),
-      });
-      setData((current) => ({
+      if (id.startsWith('db-')) {
+        await api('/api/dashboard/catalog', {
+          method: 'PATCH',
+          body: JSON.stringify({ id, active }),
+        });
+        setData((current) => ({
+          ...current,
+          students: current.students.map((student) =>
+            student.id === id ? { ...student, active } : student,
+          ),
+        }));
+      } else commit({ type: 'toggleStudent', id }, false);
+      setStudentFeedback((current) => ({
         ...current,
-        students: current.students.map((student) =>
-          student.id === id ? { ...student, active } : student,
-        ),
+        [id]: { message: active ? 'Aluno ativado.' : 'Aluno inativado.', error: false },
       }));
-      setNotice(
-        active
-          ? 'Aluno ativado no banco. O primeiro acesso continua exigindo verificação de e-mail e senha.'
-          : 'Aluno inativado no banco. O acesso ao sistema foi bloqueado.',
-      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Não foi possível atualizar o aluno.');
+      setStudentFeedback((current) => ({
+        ...current,
+        [id]: {
+          message: error instanceof Error ? error.message : 'Não foi possível atualizar.',
+          error: true,
+        },
+      }));
     } finally {
-      setUpdatingStudent('');
+      finishStudentUpdate(id);
+    }
+  }
+  function askToDelete(student: Student) {
+    if (pendingStudentIds.current.has(student.id)) return;
+    setDeleteError('');
+    setDeleteTarget(student);
+  }
+  async function deleteStudent() {
+    if (!deleteTarget || !startStudentUpdate(deleteTarget.id)) return;
+    const id = deleteTarget.id;
+    setDeleteError('');
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const stored = raw ? readDashboard(raw) : emptyData();
+      if ([...data.enrollments, ...stored.enrollments].some((item) => item.studentId === id))
+        throw new Error(
+          'Este aluno possui matrículas ou mensalidades vinculadas. Inative-o para preservar o histórico.',
+        );
+      if (id.startsWith('db-')) {
+        await api('/api/dashboard/catalog', { method: 'DELETE', body: JSON.stringify({ id }) });
+        setData((current) => ({
+          ...current,
+          students: current.students.filter((student) => student.id !== id),
+        }));
+      } else commit({ type: 'deleteStudent', id }, false);
+      setDeleteTarget(null);
+      setNotice('Aluno excluído.');
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Não foi possível excluir o aluno.');
+    } finally {
+      finishStudentUpdate(id);
     }
   }
   function change(action: Action) {
@@ -171,6 +248,7 @@ export default function ProfessorDashboard() {
     setNotice('');
   }
   function open(next: Form, invoice = '') {
+    setEditingPlan(null);
     setFormError('');
     setSelectedPlan('');
     setSelectedEnrollment('');
@@ -186,9 +264,10 @@ export default function ProfessorDashboard() {
       setFormError('');
       try {
         await api('/api/dashboard/catalog', {
-          method: 'POST',
+          method: form === 'plan' && editingPlan ? 'PATCH' : 'POST',
           body: JSON.stringify({
             ...Object.fromEntries(fields),
+            ...(form === 'plan' && editingPlan ? { id: editingPlan.id } : {}),
             kind: form,
             consent: fields.get('consent') === 'on',
           }),
@@ -366,43 +445,34 @@ export default function ProfessorDashboard() {
       <Empty>Nenhuma mensalidade encontrada.</Empty>
     );
   return (
-    <div className="professor-dashboard">
+    <div className="professor-dashboard dashboard-refined">
       <a href="#dashboard-content" className="skip">
         Pular para o painel
       </a>
       <aside className="dash-sidebar">
-        <Link className="dash-brand" href="/">
-          <span>
-            TRUNKS<span className="period">.</span>
-          </span>
-          <small>ÁREA DO PROFESSOR</small>
-        </Link>
-        <div className="dash-academy">
-          <span className="dash-academy-mark" aria-hidden="true">
-            S
-          </span>
-          <div>
+        <Link className="dash-brand" href="/" aria-label="CT Sparta — voltar ao site">
+          <BrandLogo size={48} preload />
+          <span className="dash-brand-copy">
             <strong>CT Sparta</strong>
-            <small>Nenem Team / Trunks</small>
-          </div>
-        </div>
+            <small>Gestão da academia</small>
+          </span>
+        </Link>
         <p className="dash-nav-label">GERENCIAMENTO</p>
         <nav aria-label="Seções do dashboard">
-          {sections.map(([key, label, number]) => (
+          {sections.map(([key, label]) => (
             <button
               key={key}
               aria-current={section === key ? 'page' : undefined}
               onClick={() => navigate(key)}
             >
-              <span aria-hidden="true">{number}</span>
+              <DashboardIcon name={key} />
               {label}
               {key === 'invoices' && overdue.length > 0 && <b>{overdue.length}</b>}
             </button>
           ))}
         </nav>
         <div className="dash-sidebar-bottom">
-          <span className="dash-local-dot" />
-          Dados salvos neste navegador<Link href="/">← Voltar ao site</Link>
+          <Link href="/">← Voltar ao site</Link>
           <AccountLogout />
         </div>
       </aside>
@@ -413,16 +483,19 @@ export default function ProfessorDashboard() {
             <strong>{sections.find((item) => item[0] === section)?.[1]}</strong>
           </span>
           <div className="dash-topbar-right">
-            <span>Porto Velho, RO</span>
-            <span className="dash-avatar" aria-label="Professor Trunks">
-              JT
+            <div className="dash-account-copy">
+              <strong>{accountName}</strong>
+              <small>{roleLabel}</small>
+            </div>
+            <span className="dash-avatar" aria-hidden="true">
+              {initials}
             </span>
           </div>
         </header>
         <div className="dash-content">
           <div className="dash-title-row">
             <div>
-              <p className="dash-kicker">PAINEL DO PROFESSOR</p>
+              <p className="dash-kicker">GESTÃO DA ACADEMIA</p>
               <h1>
                 {section === 'overview'
                   ? 'Sua academia, em dia.'
@@ -643,24 +716,39 @@ export default function ProfessorDashboard() {
                                 <td>
                                   <Badge text={item.active ? 'Ativo' : 'Inativo'} />
                                 </td>
-                                <td>
-                                  <button
-                                    className="dash-subtle"
-                                    disabled={
-                                      item.id.startsWith('db-') ? !!updatingStudent : actionDisabled
+                                <td className="dash-student-action-cell">
+                                  <div className="dash-student-actions">
+                                    <button
+                                      type="button"
+                                      className="dash-subtle dash-student-status"
+                                      disabled={!item.id.startsWith('db-') && actionDisabled}
+                                      aria-disabled={pendingStudents.includes(item.id)}
+                                      aria-busy={pendingStudents.includes(item.id)}
+                                      onClick={() =>
+                                        void changeStudentStatus(item.id, !item.active)
+                                      }
+                                    >
+                                      {item.active ? 'Inativar' : 'Ativar'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="dash-subtle dash-student-delete"
+                                      aria-label={`Excluir ${item.name}`}
+                                      aria-disabled={pendingStudents.includes(item.id)}
+                                      onClick={() => askToDelete(item)}
+                                    >
+                                      Excluir
+                                    </button>
+                                  </div>
+                                  <p
+                                    className="dash-student-feedback"
+                                    data-error={
+                                      studentFeedback[item.id]?.error ? 'true' : undefined
                                     }
-                                    onClick={() =>
-                                      item.id.startsWith('db-')
-                                        ? void changeStudentStatus(item.id, !item.active)
-                                        : change({ type: 'toggleStudent', id: item.id })
-                                    }
+                                    role={studentFeedback[item.id]?.error ? 'alert' : 'status'}
                                   >
-                                    {updatingStudent === item.id
-                                      ? 'Salvando…'
-                                      : item.active
-                                        ? 'Inativar'
-                                        : 'Ativar'}
-                                  </button>
+                                    {studentFeedback[item.id]?.message || '\u00a0'}
+                                  </p>
                                 </td>
                               </tr>
                             ))}
@@ -695,6 +783,18 @@ export default function ProfessorDashboard() {
                           </div>
                           <h3>{item.name}</h3>
                           <p>{item.frequency}</p>
+                          {roleName === 'ADMIN' && item.id.startsWith('db-plan-') && (
+                            <button
+                              type="button"
+                              className="dash-subtle"
+                              onClick={() => {
+                                open('plan');
+                                setEditingPlan(item);
+                              }}
+                            >
+                              Editar plano
+                            </button>
+                          )}
                           <strong>
                             {currency(item.price)}
                             <small>/ mês</small>
@@ -873,7 +973,51 @@ export default function ProfessorDashboard() {
           </footer>
         </div>
       </main>
-      <Modal title={form ? formTitles[form] : ''} open={!!form} onClose={() => setForm(null)}>
+      <Modal
+        title="Excluir aluno?"
+        open={!!deleteTarget}
+        onClose={() => {
+          if (!deleteTarget || !pendingStudentIds.current.has(deleteTarget.id))
+            setDeleteTarget(null);
+        }}
+      >
+        <p className="dialog-intro">
+          O cadastro de <strong>{deleteTarget?.name}</strong> e o acesso dele serão removidos
+          permanentemente.
+        </p>
+        <p className="data-note">
+          Alunos com matrículas ou mensalidades vinculadas não podem ser excluídos. Nesses casos,
+          use a inativação para manter o histórico.
+        </p>
+        <p className="form-status dash-form-error" role="alert">
+          {deleteError}
+        </p>
+        <div className="actions">
+          <button
+            type="button"
+            className="button red"
+            onClick={() => void deleteStudent()}
+            disabled={!!deleteTarget && pendingStudents.includes(deleteTarget.id)}
+          >
+            {deleteTarget && pendingStudents.includes(deleteTarget.id)
+              ? 'Excluindo…'
+              : 'Excluir aluno'}
+          </button>
+          <button
+            type="button"
+            className="plain-button"
+            onClick={() => setDeleteTarget(null)}
+            disabled={!!deleteTarget && pendingStudents.includes(deleteTarget.id)}
+          >
+            Cancelar
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        title={form === 'plan' && editingPlan ? 'Editar plano' : form ? formTitles[form] : ''}
+        open={!!form}
+        onClose={() => setForm(null)}
+      >
         <form onSubmit={save} className="dash-form">
           {form === 'student' && (
             <>
@@ -910,7 +1054,7 @@ export default function ProfessorDashboard() {
                 E-mail
                 <input name="email" type="email" required maxLength={150} autoComplete="email" />
               </label>
-              <label>
+              <label className="dash-consent">
                 <input type="checkbox" name="consent" required /> Confirmo que tenho autorização
                 para cadastrar estes dados.
               </label>
@@ -921,11 +1065,12 @@ export default function ProfessorDashboard() {
             </>
           )}
           {form === 'plan' && (
-            <>
+            <div key={editingPlan?.id || 'new-plan'}>
               <label>
                 Nome do plano
                 <input
                   name="name"
+                  defaultValue={editingPlan?.name || ''}
                   required
                   minLength={2}
                   maxLength={50}
@@ -937,6 +1082,7 @@ export default function ProfessorDashboard() {
                   Valor mensal (R$)
                   <input
                     name="price"
+                    defaultValue={editingPlan ? (editingPlan.price / 100).toFixed(2) : ''}
                     type="number"
                     min="0.01"
                     max="99999999.99"
@@ -946,8 +1092,23 @@ export default function ProfessorDashboard() {
                 </label>
               </div>
               <label>
+                Modalidade
+                <select name="modality" required defaultValue={editingPlan?.modality || ''}>
+                  <option value="" disabled>
+                    Selecione a modalidade
+                  </option>
+                  <option>Boxe</option>
+                  <option>Muay thai</option>
+                  <option>MMA</option>
+                </select>
+              </label>
+              <label>
                 Aulas por semana
-                <select name="timesPerWeek" required defaultValue="3">
+                <select
+                  name="timesPerWeek"
+                  required
+                  defaultValue={editingPlan?.frequency.match(/^[1-7]/)?.[0] || '3'}
+                >
                   {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                     <option key={n} value={n}>
                       {n}
@@ -955,7 +1116,7 @@ export default function ProfessorDashboard() {
                   ))}
                 </select>
               </label>
-            </>
+            </div>
           )}
           {form === 'enrollment' && (
             <>

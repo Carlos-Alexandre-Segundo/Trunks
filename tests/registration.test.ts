@@ -108,3 +108,18 @@ test('cadastro permite os endereços locais explícitos e rejeita Host forjado',
   });
   assert.equal((await handle(forged)).status, 403);
 });
+
+test('cadastro público exige escolha de plano e vencimento antes de persistir', async () => {
+  let calls = 0;
+  const handle = registrationHandler(async (_student, choice) => {
+    calls++;
+    assert.deepEqual(choice, { planId: 2, modality: 'MMA', billingDay: 31 });
+  }, true);
+  assert.equal((await handle(request(valid))).status, 400);
+  assert.equal(calls, 0);
+  assert.equal(
+    (await handle(request({ ...valid, planId: 2, modality: 'MMA', billingDay: 31 }))).status,
+    201,
+  );
+  assert.equal(calls, 1);
+});

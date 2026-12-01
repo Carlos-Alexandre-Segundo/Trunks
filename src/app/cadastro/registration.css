@@ -56,7 +56,8 @@
   margin-top: 20px;
   font-size: 13px;
 }
-.registration-page input {
+.registration-page input,
+.registration-page select {
   width: 100%;
   min-height: 44px;
   padding: 12px;
@@ -91,7 +92,7 @@
     sans-serif;
   cursor: pointer;
 }
-.registration-page :is(a, button, input):focus-visible {
+.registration-page :is(a, button, input, select):focus-visible {
   outline: 2px solid #f1f0ed;
   outline-offset: 4px;
 }

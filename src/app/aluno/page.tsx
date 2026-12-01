@@ -19,6 +19,7 @@ export default async function StudentPage() {
     select: {
       id: true,
       dueDate: true,
+      billingDay: true,
       paidAt: true,
       plan: { select: { name: true, price: true, timesPerWeek: true } },
       status: { select: { name: true } },
@@ -46,6 +47,7 @@ export default async function StudentPage() {
                   )}{' '}
                   / mês
                 </p>
+                <p>Vencimento mensal: {item.billingDay ? `dia ${item.billingDay}` : 'a definir'}</p>
                 <p>Situação: {item.status.name}</p>
                 <p>Vencimento: {item.dueDate.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
               </li>

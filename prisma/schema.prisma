@@ -38,6 +38,7 @@ model Plan {
   name         String     @map("name_plan") @db.VarChar(50)
   price        Decimal    @db.Decimal(10, 2)
   timesPerWeek String     @map("times_per_week") @db.VarChar(1)
+  modality     String?    @db.VarChar(20)
   userPlans    UserPlan[]
 
   @@map("plans")
@@ -59,6 +60,7 @@ model UserPlan {
   startDate DateTime      @default(dbgenerated("getdate()")) @map("start_date") @db.Date
   dueDate   DateTime      @map("due_date") @db.Date
   paidAt    DateTime?     @map("paid_at") @db.DateTime
+  billingDay Int?         @map("billing_day") @db.TinyInt
   user      User          @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_user")
   plan      Plan          @relation(fields: [planId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_plan")
   status    PaymentStatus @relation(fields: [statusId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_status")

@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const plans = await prisma().plan.findMany({
-      select: { id: true, name: true, price: true, timesPerWeek: true },
+      select: { id: true, name: true, price: true, modality: true, timesPerWeek: true },
       orderBy: [{ price: 'asc' }, { id: 'asc' }],
     });
     return Response.json(

@@ -11,6 +11,7 @@ interface TrainingPlan {
   name: string;
   price: string;
   timesPerWeek: string;
+  modality: string | null;
 }
 const descriptions = [
   'Fundamentos de socos, guarda, defesa e movimentação.',
@@ -95,19 +96,21 @@ export default function TrainingSection() {
             <p role="status">Consultando planos…</p>
           ) : error ? (
             <p role="alert">{error}</p>
-          ) : plans.length ? (
+          ) : plans.some((plan) => plan.modality === modality) ? (
             <ul>
-              {plans.map((plan) => (
-                <li key={plan.id}>
-                  <strong>{plan.name}</strong>
-                  <span>{price(plan.price)} / mês</span>
-                  <small>
-                    {/^\d$/.test(plan.timesPerWeek)
-                      ? `${plan.timesPerWeek}x por semana`
-                      : plan.timesPerWeek}
-                  </small>
-                </li>
-              ))}
+              {plans
+                .filter((plan) => plan.modality === modality)
+                .map((plan) => (
+                  <li key={plan.id}>
+                    <strong>{plan.name}</strong>
+                    <span>{price(plan.price)} / mês</span>
+                    <small>
+                      {/^\d$/.test(plan.timesPerWeek)
+                        ? `${plan.timesPerWeek}x por semana`
+                        : plan.timesPerWeek}
+                    </small>
+                  </li>
+                ))}
             </ul>
           ) : (
             <p>Consulte o professor para conhecer os planos disponíveis.</p>
@@ -117,7 +120,7 @@ export default function TrainingSection() {
           Horários e vagas são confirmados pelo professor. Você pode manter planos em grupo e
           particulares ao mesmo tempo, com mensalidades próprias.
         </p>
-        <RegistrationForm />
+        <RegistrationForm initialModality={modality} />
       </Modal>
     </>
   );

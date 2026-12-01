@@ -7,6 +7,7 @@ import UniverseScene from '@/components/universe-scene';
 import FightSection from '@/components/fight-section';
 import TrainingSection from '@/components/training-section';
 import ProfessorPanel from '@/components/professor-panel';
+import BrandLogo from '@/components/brand-logo';
 import CreditsLink from '@/components/credits-link';
 
 export default function Home() {
@@ -18,12 +19,7 @@ export default function Home() {
       <header className="header">
         <a className="brand" href="/" aria-label="Felipe Trunks — voltar ao início">
           <span className="brand-logo">
-            <img
-              src="/assets/sparta-trunks-logo.jpeg"
-              alt="Sparta Nenem Team — Felipe Trunks"
-              width={738}
-              height={1600}
-            />
+            <BrandLogo size={64} preload />
           </span>
           <span className="brand-sub">
             JOÃO

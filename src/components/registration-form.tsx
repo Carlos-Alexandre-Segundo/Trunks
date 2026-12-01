@@ -1,5 +1,6 @@
 'use client';
 
+import { trainingModalities } from '../lib/billing';
 import { cpfMask, phoneDigits, maskInput } from '../lib/input-masks';
 import Link from 'next/link';
 import VerificationCodeInput from './verification-code-input';
@@ -14,8 +15,37 @@ interface CodeResponse {
 }
 
 type Step = 'register' | 'email' | 'code' | 'password';
-export default function RegistrationForm({ firstAccess = false }: { firstAccess?: boolean }) {
+export default function RegistrationForm({
+  firstAccess = false,
+  initialModality = '',
+}: {
+  firstAccess?: boolean;
+  initialModality?: string;
+}) {
   const router = useRouter();
+  const [modality, setModality] = useState(initialModality);
+  const [plans, setPlans] = useState<
+    { id: number; name: string; modality: string | null; price: string }[]
+  >([]);
+  const [planError, setPlanError] = useState('');
+  const [loadingPlans, setLoadingPlans] = useState(!firstAccess);
+  useEffect(() => {
+    if (firstAccess) return;
+    let active = true;
+    api<{ plans: typeof plans }>('/api/training-plans')
+      .then((result) => {
+        if (active) setPlans(result.plans);
+      })
+      .catch((failure) => {
+        if (active) setPlanError(errorMessage(failure));
+      })
+      .finally(() => {
+        if (active) setLoadingPlans(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [firstAccess]);
   const [step, setStep] = useState<Step>(firstAccess ? 'email' : 'register');
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
@@ -61,6 +91,9 @@ export default function RegistrationForm({ firstAccess = false }: { firstAccess?
         const result = await api<CodeResponse>('/api/register', {
           method: 'POST',
           body: JSON.stringify({
+            modality: fields.get('modality'),
+            planId: fields.get('planId'),
+            billingDay: fields.get('billingDay'),
             name: fields.get('name'),
             cpf: fields.get('cpf'),
             email: address,
@@ -185,12 +218,72 @@ export default function RegistrationForm({ firstAccess = false }: { firstAccess?
                 placeholder="(69) 99999-9999"
               />
             </label>
+            <label>
+              Modalidade
+              <select
+                name="modality"
+                required
+                value={modality}
+                onChange={(event) => setModality(event.target.value)}
+              >
+                <option value="" disabled>
+                  Selecione a modalidade
+                </option>
+                {trainingModalities.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Plano mensal
+              <select name="planId" required defaultValue="" key={modality} disabled={loadingPlans}>
+                <option value="" disabled>
+                  {loadingPlans ? 'Carregando planos…' : 'Selecione seu plano'}
+                </option>
+                {plans
+                  .filter((plan) => plan.modality === modality)
+                  .map((plan) => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} —{' '}
+                      {new Intl.NumberFormat('pt-BR', {
+                        style: 'currency',
+                        currency: 'BRL',
+                      }).format(Number(plan.price))}
+                      /mês
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {planError && <p role="alert">{planError} Reabra o cadastro para tentar novamente.</p>}
+            {!loadingPlans && modality && !plans.some((plan) => plan.modality === modality) && (
+              <p role="status">
+                Nenhum plano disponível para esta modalidade. Consulte o professor.
+              </p>
+            )}
+            <label>
+              Dia de vencimento
+              <select name="billingDay" required defaultValue="">
+                <option value="" disabled>
+                  Escolha o dia do mês
+                </option>
+                {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+                  <option key={day} value={day}>
+                    Dia {day}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="data-note">
+              O vencimento será sempre no dia escolhido. Em meses sem esse dia, será no último dia
+              do mês. A primeira mensalidade vence na próxima ocorrência desse dia, incluindo hoje.
+            </p>
             <label className="consent">
               <input name="consent" type="checkbox" required />
               Autorizo o uso dos dados para meu cadastro e contato pela academia.
             </label>
             <p className="data-note">
-              O cadastro não realiza matrícula, reserva de horário ou cobrança.
+              Seu plano ficará pendente de pagamento. O cadastro não realiza cobrança automática nem
+              reserva de horário.
             </p>
           </>
         )}
@@ -252,7 +345,11 @@ export default function RegistrationForm({ firstAccess = false }: { firstAccess?
         <button
           type="submit"
           className="button red"
-          disabled={(step === 'email' || step === 'register') && remaining > 0}
+          disabled={
+            ((step === 'email' || step === 'register') && remaining > 0) ||
+            (step === 'register' &&
+              (loadingPlans || !plans.some((plan) => plan.modality === modality)))
+          }
         >
           {sending
             ? 'AGUARDE…'

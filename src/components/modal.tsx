@@ -35,6 +35,10 @@ export default function Modal({
       ref={ref}
       className={`panel-dialog ${wide ? 'admin-dialog' : ''}`}
       onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       aria-label={visibleTitle}
     >
       <div className="dialog-top">
