@@ -15,7 +15,9 @@ const select = {
   authCodeCreatedAt: true,
 } as const;
 async function enroll(tx: Prisma.TransactionClient, userId: number, choice: EnrollmentChoice) {
-  const plan = await tx.plan.findFirst({ where: { id: choice.planId, modality: choice.modality } });
+  const plan = await tx.plan.findFirst({
+    where: { id: choice.planId, modality: { name: choice.modality }, active: true },
+  });
   if (!plan)
     throw Object.assign(new Error('O plano não está disponível para essa modalidade.'), {
       status: 400,

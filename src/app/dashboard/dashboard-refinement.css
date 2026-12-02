@@ -670,3 +670,36 @@
 .professor-dashboard.dashboard-refined .dash-student-feedback[data-error='true'] {
   color: #e6a0a0;
 }
+
+.professor-dashboard.dashboard-refined .dash-plan-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid #ffffff40;
+  border-radius: 7px;
+  background: #eeeeec;
+  color: #17191a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+@media (hover: hover) {
+  .professor-dashboard.dashboard-refined .dash-plan-edit:hover {
+    background: #fff;
+    border-color: #fff;
+  }
+}
+.professor-dashboard.dashboard-refined .dash-plan-edit:active {
+  background: #d4d6d6;
+}
+.professor-dashboard.dashboard-refined .dash-plan-edit:focus-visible {
+  outline: 2px solid #77c69b;
+  outline-offset: 3px;
+}

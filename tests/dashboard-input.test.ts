@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planData, planEditData, studentStatusData } from '../src/server/dashboard-input.ts';
+import {
+  planData,
+  planEditData,
+  planStatusData,
+  studentStatusData,
+} from '../src/server/dashboard-input.ts';
 
 test('planos respeitam os limites das colunas SQL e preservam centavos', () => {
   assert.deepEqual(
@@ -68,8 +73,26 @@ test('edição de plano exige administrador e valida ID e todos os campos', () =
     { id: 'db-plan-0' },
     { id: 'db-plan-2147483648' },
     { price: '-10' },
-    { modality: 'Outro' },
+    { modality: '' },
     { timesPerWeek: '8' },
   ])
     assert.throws(() => planEditData({ ...input, ...change }, 'ADMIN'));
+});
+
+test('situação dos planos exige ADMIN, identificador válido e booleano explícito', () => {
+  assert.deepEqual(planStatusData({ id: 'db-plan-2', active: false }, 'ADMIN'), {
+    id: 2,
+    active: false,
+  });
+  assert.equal(planStatusData({ id: 'db-plan-2', active: true }, 'ADMIN').active, true);
+  for (const role of ['PROFESSOR', 'ALUNO', undefined])
+    assert.throws(() => planStatusData({ id: 'db-plan-2', active: false }, role), { status: 403 });
+  for (const change of [
+    { id: 'db-user-2' },
+    { id: 'db-plan-0' },
+    { id: 'db-plan-2147483648' },
+    { active: 'false' },
+    { active: null },
+  ])
+    assert.throws(() => planStatusData({ id: 'db-plan-2', active: false, ...change }, 'ADMIN'));
 });

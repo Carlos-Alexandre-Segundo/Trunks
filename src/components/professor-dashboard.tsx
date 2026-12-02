@@ -10,6 +10,7 @@ import DashboardIcon from './dashboard-icon';
 import AccountLogout from './account-logout';
 import {
   applyAction,
+  usersByStatus,
   currency,
   dateLabel,
   emptyData,
@@ -27,7 +28,7 @@ import {
 
 const sections = [
   ['overview', 'Visão geral', '01'],
-  ['students', 'Alunos', '02'],
+  ['students', 'Usuários', '02'],
   ['plans', 'Planos', '03'],
   ['enrollments', 'Matrículas', '04'],
   ['invoices', 'Mensalidades', '05'],
@@ -84,6 +85,10 @@ export default function ProfessorDashboard({
   const roleLabel = roleName === 'ADMIN' ? 'Administrador' : 'Professor';
   const [section, setSection] = useState<Section>('overview');
   const [data, setData] = useState<DashboardData>(emptyData);
+  const [pendingPlanIds, setPendingPlanIds] = useState<string[]>([]);
+  const planStatusRequests = useRef(new Set<string>());
+  const [modalities, setModalities] = useState<{ id: number; name: string }[]>([]);
+  const [catalogPlans, setCatalogPlans] = useState<DashboardData['plans']>([]);
   const pendingStudentIds = useRef(new Set<string>());
   const [pendingStudents, setPendingStudents] = useState<string[]>([]);
   const [studentFeedback, setStudentFeedback] = useState<
@@ -100,6 +105,8 @@ export default function ProfessorDashboard({
   const [formError, setFormError] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Todas');
+  const [showInactiveUsers, setShowInactiveUsers] = useState(false);
+  const visibleUsers = usersByStatus(data.students, showInactiveUsers, query);
   const [selectedPlan, setSelectedPlan] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState('');
   const [selectedEnrollment, setSelectedEnrollment] = useState('');
@@ -138,13 +145,41 @@ export default function ProfessorDashboard({
   }, []);
   async function refreshCatalog() {
     try {
-      const catalog =
-        await api<Pick<DashboardData, 'students' | 'plans'>>('/api/dashboard/catalog');
+      const catalog = await api<
+        Pick<DashboardData, 'students' | 'plans'> & { modalities: { id: number; name: string }[] }
+      >('/api/dashboard/catalog');
+      setModalities(catalog.modalities);
+      setCatalogPlans(catalog.plans);
       setData((current) => mergeDashboardCatalog(current, catalog));
       return true;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Não foi possível consultar o banco.');
       return false;
+    }
+  }
+  async function changePlanStatus(plan: DashboardData['plans'][number]) {
+    if (planStatusRequests.current.has(plan.id)) return;
+    planStatusRequests.current.add(plan.id);
+    setPendingPlanIds((current) => [...current, plan.id]);
+    try {
+      const result = await api<{ active: boolean }>('/api/dashboard/catalog', {
+        method: 'PATCH',
+        body: JSON.stringify({ kind: 'plan-status', id: plan.id, active: !plan.active }),
+      });
+      const update = (plans: DashboardData['plans']) =>
+        plans.map((item) => (item.id === plan.id ? { ...item, active: result.active } : item));
+      setCatalogPlans(update);
+      setData((current) => ({ ...current, plans: update(current.plans) }));
+      setNotice(
+        result.active
+          ? 'Plano reativado.'
+          : 'Plano desativado para novas adesões. Vínculos existentes preservados.',
+      );
+    } catch (failure) {
+      setNotice(errorMessage(failure));
+    } finally {
+      planStatusRequests.current.delete(plan.id);
+      setPendingPlanIds((current) => current.filter((id) => id !== plan.id));
     }
   }
   function commit(action: Action, announce = true) {
@@ -277,7 +312,9 @@ export default function ProfessorDashboard({
           setNotice(
             form === 'student'
               ? 'Aluno salvo no banco. O acesso será liberado após verificar o e-mail e criar a senha em Primeiro acesso.'
-              : 'Plano salvo no banco e disponível na consulta de planos do site.',
+              : editingPlan
+                ? 'Alterações do plano salvas no banco.'
+                : 'Plano salvo no banco e disponível na consulta de planos do site.',
           );
         setForm(null);
       } catch (error) {
@@ -555,7 +592,9 @@ export default function ProfessorDashboard({
                       <span>Alunos ativos</span>
                       <strong>
                         {data.students
-                          .filter((item) => item.active)
+                          .filter(
+                            (item) => item.active && (!item.roleName || item.roleName === 'ALUNO'),
+                          )
                           .length.toString()
                           .padStart(2, '0')}
                       </strong>
@@ -672,10 +711,19 @@ export default function ProfessorDashboard({
                 <section className="dash-card">
                   <div className="dash-card-heading">
                     <h2>
-                      Alunos cadastrados <span className="dash-count">{data.students.length}</span>
+                      {showInactiveUsers ? 'Usuários inativos' : 'Usuários ativos'}{' '}
+                      <span className="dash-count">{visibleUsers.length}</span>
                     </h2>
+                    <button
+                      type="button"
+                      className="dash-subtle"
+                      aria-pressed={showInactiveUsers}
+                      onClick={() => setShowInactiveUsers((current) => !current)}
+                    >
+                      {showInactiveUsers ? 'Mostrar ativos' : 'Mostrar inativos'}
+                    </button>
                     <label className="dash-search">
-                      <span className="dash-sr-only">Buscar aluno</span>
+                      <span className="dash-sr-only">Buscar usuário</span>
                       <input
                         placeholder="Buscar por nome ou contato"
                         value={query}
@@ -683,12 +731,13 @@ export default function ProfessorDashboard({
                       />
                     </label>
                   </div>
-                  {data.students.length ? (
+                  {visibleUsers.length ? (
                     <div className="dash-table-wrap">
                       <table>
                         <thead>
                           <tr>
-                            <th>Aluno</th>
+                            <th>Usuário</th>
+                            <th>Perfil</th>
                             <th>Contato</th>
                             <th>Matrículas ativas</th>
                             <th>Situação</th>
@@ -696,27 +745,33 @@ export default function ProfessorDashboard({
                           </tr>
                         </thead>
                         <tbody>
-                          {data.students
-                            .filter((item) => matching(item.name + ' ' + item.contact))
-                            .map((item) => (
-                              <tr key={item.id}>
-                                <td>
-                                  <strong>{item.name}</strong>
-                                  <small>{item.email || 'Sem e-mail cadastrado'}</small>
-                                </td>
-                                <td>{item.contact}</td>
-                                <td>
-                                  {
-                                    data.enrollments.filter(
-                                      (enrollment) =>
-                                        enrollment.studentId === item.id && enrollment.active,
-                                    ).length
-                                  }
-                                </td>
-                                <td>
-                                  <Badge text={item.active ? 'Ativo' : 'Inativo'} />
-                                </td>
-                                <td className="dash-student-action-cell">
+                          {visibleUsers.map((item) => (
+                            <tr key={item.id}>
+                              <td>
+                                <strong>{item.name}</strong>
+                                <small>{item.email || 'Sem e-mail cadastrado'}</small>
+                              </td>
+                              <td>
+                                {item.roleName === 'ADMIN'
+                                  ? 'Administrador'
+                                  : item.roleName === 'PROFESSOR'
+                                    ? 'Professor'
+                                    : 'Aluno'}
+                              </td>
+                              <td>{item.contact}</td>
+                              <td>
+                                {
+                                  data.enrollments.filter(
+                                    (enrollment) =>
+                                      enrollment.studentId === item.id && enrollment.active,
+                                  ).length
+                                }
+                              </td>
+                              <td>
+                                <Badge text={item.active ? 'Ativo' : 'Inativo'} />
+                              </td>
+                              <td className="dash-student-action-cell">
+                                {(!item.roleName || item.roleName === 'ALUNO') && (
                                   <div className="dash-student-actions">
                                     <button
                                       type="button"
@@ -740,26 +795,28 @@ export default function ProfessorDashboard({
                                       Excluir
                                     </button>
                                   </div>
-                                  <p
-                                    className="dash-student-feedback"
-                                    data-error={
-                                      studentFeedback[item.id]?.error ? 'true' : undefined
-                                    }
-                                    role={studentFeedback[item.id]?.error ? 'alert' : 'status'}
-                                  >
-                                    {studentFeedback[item.id]?.message || '\u00a0'}
-                                  </p>
-                                </td>
-                              </tr>
-                            ))}
+                                )}
+                                <p
+                                  className="dash-student-feedback"
+                                  data-error={studentFeedback[item.id]?.error ? 'true' : undefined}
+                                  role={studentFeedback[item.id]?.error ? 'alert' : 'status'}
+                                >
+                                  {studentFeedback[item.id]?.message || '\u00a0'}
+                                </p>
+                              </td>
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
-                      {!data.students.some((item) => matching(item.name + ' ' + item.contact)) && (
-                        <Empty>Nenhum aluno corresponde à busca.</Empty>
-                      )}
                     </div>
                   ) : (
-                    <Empty>Cadastre o primeiro aluno para começar.</Empty>
+                    <Empty>
+                      {query.trim()
+                        ? 'Nenhum usuário corresponde à busca.'
+                        : showInactiveUsers
+                          ? 'Nenhum usuário inativo.'
+                          : 'Nenhum usuário ativo.'}
+                    </Empty>
                   )}
                   <p className="dash-footnote">
                     Inativar o cadastro bloqueia o acesso e impede novas matrículas. Matrículas e
@@ -771,11 +828,11 @@ export default function ProfessorDashboard({
                 <section className="dash-card">
                   <div className="dash-card-heading">
                     <h2>Planos da academia</h2>
-                    <span className="dash-count">{data.plans.length} cadastrados</span>
+                    <span className="dash-count">{catalogPlans.length} cadastrados</span>
                   </div>
-                  {data.plans.length ? (
+                  {catalogPlans.length ? (
                     <div className="dash-plan-grid">
-                      {data.plans.map((item) => (
+                      {catalogPlans.map((item) => (
                         <article key={item.id}>
                           <div>
                             <span className="dash-kicker">{item.modality}</span>
@@ -783,29 +840,52 @@ export default function ProfessorDashboard({
                           </div>
                           <h3>{item.name}</h3>
                           <p>{item.frequency}</p>
-                          {roleName === 'ADMIN' && item.id.startsWith('db-plan-') && (
+                          <strong>
+                            {currency(item.price)}
+                            <small>/ mês</small>
+                          </strong>
+                          {roleName === 'ADMIN' && (
                             <button
                               type="button"
-                              className="dash-subtle"
+                              className="dash-plan-edit"
+                              aria-label={`Editar plano ${item.name}`}
                               onClick={() => {
                                 open('plan');
                                 setEditingPlan(item);
                               }}
                             >
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m16 3 5 5-12 12H4v-5L16 3Z" />
+                                <path d="m14 5 5 5" />
+                              </svg>
                               Editar plano
                             </button>
                           )}
-                          <strong>
-                            {currency(item.price)}
-                            <small>/ mês</small>
-                          </strong>
-                          <button
-                            disabled={actionDisabled || item.id.startsWith('db-')}
-                            className="dash-subtle"
-                            onClick={() => change({ type: 'togglePlan', id: item.id })}
-                          >
-                            {item.active ? 'Desativar plano' : 'Reativar plano'}
-                          </button>
+                          {roleName === 'ADMIN' && (
+                            <button
+                              type="button"
+                              disabled={pendingPlanIds.includes(item.id)}
+                              aria-busy={pendingPlanIds.includes(item.id)}
+                              className="dash-subtle"
+                              onClick={() => changePlanStatus(item)}
+                            >
+                              {pendingPlanIds.includes(item.id)
+                                ? 'Salvando…'
+                                : item.active
+                                  ? 'Desativar plano'
+                                  : 'Reativar plano'}
+                            </button>
+                          )}
                         </article>
                       ))}
                     </div>
@@ -1097,9 +1177,11 @@ export default function ProfessorDashboard({
                   <option value="" disabled>
                     Selecione a modalidade
                   </option>
-                  <option>Boxe</option>
-                  <option>Muay thai</option>
-                  <option>MMA</option>
+                  {modalities.map((item) => (
+                    <option key={item.id} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label>
@@ -1127,7 +1209,7 @@ export default function ProfessorDashboard({
                     Selecione um aluno ativo
                   </option>
                   {data.students
-                    .filter((item) => item.active)
+                    .filter((item) => item.active && (!item.roleName || item.roleName === 'ALUNO'))
                     .map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -1145,7 +1227,7 @@ export default function ProfessorDashboard({
                   <option value="" disabled>
                     Selecione um plano ativo
                   </option>
-                  {data.plans
+                  {catalogPlans
                     .filter((item) => item.active)
                     .map((item) => (
                       <option key={item.id} value={item.id}>
@@ -1284,7 +1366,9 @@ export default function ProfessorDashboard({
                 ? 'SALVANDO…'
                 : form === 'payment'
                   ? 'CONFIRMAR RECEBIMENTO'
-                  : 'SALVAR CADASTRO'}
+                  : form === 'plan' && editingPlan
+                    ? 'SALVAR ALTERAÇÕES'
+                    : 'SALVAR CADASTRO'}
             </button>
             <button type="button" className="plain-button" onClick={() => setForm(null)}>
               Cancelar

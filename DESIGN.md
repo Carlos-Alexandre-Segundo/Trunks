@@ -45,3 +45,9 @@ Preservar a animação leve existente do retrato. A imagem deve estar completa q
 ## Escopo
 
 Esta direção rege a página pública e seus formulários. O dashboard usa uma variação mais suave: superfícies em carvão, contraste moderado, cantos de 6 a 10px e Inter nos títulos, textos e dados. Verde indica estados positivos e recebimentos; vermelho discreto indica pendências e alertas. Preservar organização, rótulos dos estados e legibilidade dos cadastros.
+
+## Identidade nas telas internas
+
+- Usar sempre o símbolo do header, pelo componente `BrandLogo`, em login, cadastro, primeiro acesso, área do aluno e dashboard. Nunca substituir o símbolo pelo texto isolado “TRUNKS.”.
+- A área do aluno segue a variação suave do dashboard: Inter, superfícies em carvão, bordas discretas, cantos de 6 a 10px e informações financeiras estáveis, sem animações decorativas.
+- Destacar plano, valor e vencimento. Verde para pagamentos confirmados e conta ativa; âmbar para pendências; vermelho discreto para atraso. Sempre acompanhar cores de rótulos textuais.

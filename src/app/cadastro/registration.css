@@ -149,3 +149,9 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.registration-brand img {
+  display: block;
+  border-radius: 50%;
+  object-fit: contain;
+}

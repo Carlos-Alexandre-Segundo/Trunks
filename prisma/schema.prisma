@@ -38,7 +38,9 @@ model Plan {
   name         String     @map("name_plan") @db.VarChar(50)
   price        Decimal    @db.Decimal(10, 2)
   timesPerWeek String     @map("times_per_week") @db.VarChar(1)
-  modality     String?    @db.VarChar(20)
+  modalityName String?    @map("modality_name") @db.VarChar(20)
+  modality     Modality?  @relation(fields: [modalityName], references: [name], onDelete: NoAction, onUpdate: NoAction, map: "fk_plans_modalities")
+  active       Boolean    @default(true) @map("is_active")
   userPlans    UserPlan[]
 
   @@map("plans")
@@ -66,4 +68,11 @@ model UserPlan {
   status    PaymentStatus @relation(fields: [statusId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_plans_status")
 
   @@map("user_plans")
+}
+
+model Modality {
+  id Int @id @default(autoincrement())
+  name String @unique @db.VarChar(20)
+  plans Plan[]
+  @@map("modalities")
 }

@@ -1,4 +1,3 @@
-export const trainingModalities = ['Boxe', 'Muay thai', 'MMA'] as const;
 export interface EnrollmentChoice {
   planId: number;
   modality: string;
@@ -8,7 +7,7 @@ export function enrollmentChoice(input: Record<string, unknown>): EnrollmentChoi
   const planId = Number(input.planId);
   const billingDay = Number(input.billingDay);
   const modality = typeof input.modality === 'string' ? input.modality : '';
-  if (!trainingModalities.includes(modality as (typeof trainingModalities)[number]))
+  if (!modality.trim() || modality.length > 20)
     throw Object.assign(new Error('Escolha uma modalidade.'), { status: 400 });
   if (!Number.isSafeInteger(planId) || planId < 1 || planId > 2147483647)
     throw Object.assign(new Error('Escolha um plano disponível.'), { status: 400 });

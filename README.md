@@ -19,7 +19,7 @@ Em outra instalação, copie `.env.example` para `.env.local` e defina:
 
 - `ADMIN_PASSWORD`: senha forte com pelo menos 16 caracteres.
 - `SESSION_SECRET`: segredo aleatório com pelo menos 32 caracteres.
-- `DATABASE_PATH`: caminho do SQLite; padrão `./data/trunks.sqlite`.
+- `DATABASE_URL`: conexão com SQL Server, utilizada por Prisma e pela Gestão do site.
 
 ## Recursos
 
@@ -27,7 +27,7 @@ Em outra instalação, copie `.env.example` para `.env.local` e defina:
 - Formulário de interesse por modalidade, formato, plano e horário.
 - Gestão de planos, valores, horários, solicitações e vídeos.
 - Autenticação administrativa por cookie assinado, HttpOnly e SameSite.
-- SQLite persistente, criado automaticamente na primeira operação de banco.
+- SQL Server para os cadastros e a Gestão do site. As tabelas `dbo.site_*` da gestão são criadas na primeira operação, sem alterar as tabelas de usuários e pagamentos.
 
 O cadastro de planos e as solicitações começam vazios. Os dados hospedados anteriormente no Sites **não foram importados**; esse banco permanece separado. A hospedagem anterior continua com sua versão existente.
 
@@ -40,7 +40,7 @@ npm run build
 npm start
 ```
 
-O projeto usa o runtime Node.js e `node:sqlite`. Para publicar, use HTTPS e um servidor Node com disco persistente para o arquivo SQLite; não é uma exportação estática nem uma implantação para runtimes Edge. Faça backup de `data/`.
+O projeto usa o runtime Node.js e SQL Server via Prisma. Para publicar, use HTTPS e configure `DATABASE_URL`. Faça backup do SQL Server. A conta do banco precisa criar as tabelas `dbo.site_*` na primeira operação da Gestão do site.
 
 ## Organização
 
@@ -86,3 +86,5 @@ Os limites adicionais de requisições ainda são por processo (cadastro: 10/min
 Não há mais geração automática de alunos, planos ou valores fictícios no dashboard. Na abertura, registros antigos com IDs `demo-` são removidos do armazenamento local; cadastros próprios são preservados. Caso um registro próprio dependa de um exemplo, a limpeza é interrompida antes de sobrescrever os dados para permitir revisão dos vínculos.
 
 O botão ADMIN no cabeçalho leva a `/dashboard`, que continua exigindo sessão e perfil autorizado no servidor. O cadastro público continua criando apenas ALUNO. Promover um administrador é uma operação controlada no banco, nunca uma opção do formulário ou um privilégio concedido pelo botão.
+
+O teste de integração das rotas antigas requer `TEST_DATABASE_URL` apontando para um banco SQL Server vazio e exclusivo para testes. Sem essa variável, esse teste é ignorado; os demais testes continuam locais.

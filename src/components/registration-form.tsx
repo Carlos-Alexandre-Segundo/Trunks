@@ -1,6 +1,5 @@
 'use client';
 
-import { trainingModalities } from '../lib/billing';
 import { cpfMask, phoneDigits, maskInput } from '../lib/input-masks';
 import Link from 'next/link';
 import VerificationCodeInput from './verification-code-input';
@@ -23,6 +22,7 @@ export default function RegistrationForm({
   initialModality?: string;
 }) {
   const router = useRouter();
+  const [trainingModalities, setTrainingModalities] = useState<string[]>([]);
   const [modality, setModality] = useState(initialModality);
   const [plans, setPlans] = useState<
     { id: number; name: string; modality: string | null; price: string }[]
@@ -32,9 +32,12 @@ export default function RegistrationForm({
   useEffect(() => {
     if (firstAccess) return;
     let active = true;
-    api<{ plans: typeof plans }>('/api/training-plans')
+    api<{ plans: typeof plans; modalities: { id: number; name: string }[] }>('/api/training-plans')
       .then((result) => {
-        if (active) setPlans(result.plans);
+        if (active) {
+          setPlans(result.plans);
+          setTrainingModalities(result.modalities.map((item) => item.name));
+        }
       })
       .catch((failure) => {
         if (active) setPlanError(errorMessage(failure));

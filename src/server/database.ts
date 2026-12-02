@@ -1,55 +1,45 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { prisma } from './prisma.ts';
+
 type Row = Record<string, string | number | null>;
-let connection: DatabaseSync | undefined;
-export function database() {
-  if (!connection) {
-    const filename = process.env.DATABASE_PATH || './data/trunks.sqlite';
-    if (filename !== ':memory:')
-      mkdirSync(dirname(resolve(/* turbopackIgnore: true */ filename)), { recursive: true });
-    connection = new DatabaseSync(filename);
-    connection.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
-    connection.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)');
-    if (!connection.prepare('SELECT version FROM schema_version WHERE version=1').get()) {
-      connection.exec('BEGIN');
-      try {
-        connection.exec(readFileSync(resolve('src/server/schema.sql'), 'utf8'));
-        connection.exec('INSERT INTO schema_version(version) VALUES(1); COMMIT');
-      } catch (error) {
-        connection.exec('ROLLBACK');
-        throw error;
-      }
-    }
-  }
-  return connection;
+let initialized: Promise<void> | undefined;
+async function initialize() {
+  initialized ??= (async () => {
+    const statements = readFileSync(resolve('src/server/schema.sql'), 'utf8')
+      .split('--> statement-breakpoint')
+      .map((sql) => sql.trim())
+      .filter(Boolean);
+    for (const statement of statements) await prisma().$executeRawUnsafe(statement);
+  })().catch((error) => {
+    initialized = undefined;
+    throw error;
+  });
+  await initialized;
 }
 export const DB = {
   prepare(sql: string) {
-    let args: SQLInputValue[] = [];
+    let index = 0;
+    const query = sql.replace(/\?/g, () => `@P${++index}`);
+    let args: (string | number | null)[] = [];
+    async function rows<T extends object = Row>() {
+      await initialize();
+      return prisma().$queryRawUnsafe<T[]>(query, ...args);
+    }
     return {
-      bind(...values: SQLInputValue[]) {
+      bind(...values: (string | number | null)[]) {
         args = values;
         return this;
       },
       async all() {
-        return {
-          results: database()
-            .prepare(sql)
-            .all(...args),
-        };
+        return { results: await rows() };
       },
       async first<T extends object = Row>() {
-        return (
-          (database()
-            .prepare(sql)
-            .get(...args) as T | undefined) || null
-        );
+        return (await rows<T>())[0] || null;
       },
       async run() {
-        return database()
-          .prepare(sql)
-          .run(...args);
+        await initialize();
+        return prisma().$executeRawUnsafe(query, ...args);
       },
     };
   },

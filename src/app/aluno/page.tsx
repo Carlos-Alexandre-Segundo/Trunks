@@ -1,10 +1,9 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { currentAccount } from '@/server/current-account';
 import { prisma } from '@/server/prisma';
-import AccountLogout from '@/components/account-logout';
-import '../cadastro/registration.css';
+import StudentOverview from '@/components/student-overview';
+import './student.css';
 
 export const metadata: Metadata = {
   title: 'Minha conta — Trunks',
@@ -21,52 +20,32 @@ export default async function StudentPage() {
       dueDate: true,
       billingDay: true,
       paidAt: true,
-      plan: { select: { name: true, price: true, timesPerWeek: true } },
+      plan: {
+        select: {
+          name: true,
+          price: true,
+          timesPerWeek: true,
+          modality: { select: { name: true } },
+        },
+      },
       status: { select: { name: true } },
     },
     orderBy: { dueDate: 'desc' },
   });
   return (
-    <main className="registration-page">
-      <Link href="/" className="registration-brand">
-        TRUNKS.
-      </Link>
-      <section aria-labelledby="student-title">
-        <p className="registration-label">ÁREA DO ALUNO</p>
-        <h1 id="student-title">Olá, {account.name}.</h1>
-        <p>Seu e-mail foi verificado e sua conta está ativa.</p>
-        <h2>Meus planos</h2>
-        {plans.length ? (
-          <ul className="student-plans">
-            {plans.map((item) => (
-              <li key={item.id}>
-                <strong>{item.plan.name}</strong>
-                <p>
-                  {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-                    Number(item.plan.price),
-                  )}{' '}
-                  / mês
-                </p>
-                <p>Vencimento mensal: {item.billingDay ? `dia ${item.billingDay}` : 'a definir'}</p>
-                <p>Situação: {item.status.name}</p>
-                <p>Vencimento: {item.dueDate.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>
-            Você ainda não possui um plano vinculado. Consulte o professor para combinar sua
-            matrícula e seus horários.
-          </p>
-        )}
-        <p className="data-note">
-          Pagamentos online e alterações de plano ainda não estão disponíveis nesta etapa.
-        </p>
-        <AccountLogout />
-        <p>
-          <Link href="/">← Voltar ao site</Link>
-        </p>
-      </section>
-    </main>
+    <StudentOverview
+      name={account.name}
+      plans={plans.map((item) => ({
+        id: item.id,
+        name: item.plan.name,
+        modality: item.plan.modality?.name || null,
+        price: item.plan.price.toFixed(2),
+        timesPerWeek: item.plan.timesPerWeek,
+        billingDay: item.billingDay,
+        dueDate: item.dueDate.toISOString(),
+        paidAt: item.paidAt?.toISOString() || null,
+        status: item.status.name,
+      }))}
+    />
   );
 }

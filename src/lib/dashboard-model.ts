@@ -1,4 +1,5 @@
 export interface Student {
+  roleName?: string;
   id: string;
   name: string;
   contact: string;
@@ -394,6 +395,23 @@ export function mergeDashboardCatalog(
       catalog.students,
       new Set(data.enrollments.map((item) => item.studentId)),
     ),
-    plans: merge(data.plans, catalog.plans, new Set(data.enrollments.map((item) => item.planId))),
+    // Planos locais permanecem somente como referência de histórico, nunca como catálogo.
+    plans: [
+      ...data.plans.filter(
+        (item) =>
+          data.enrollments.some((enrollment) => enrollment.planId === item.id) &&
+          !catalog.plans.some((plan) => plan.id === item.id),
+      ),
+      ...catalog.plans,
+    ],
   };
+}
+
+export function usersByStatus(users: Student[], inactive = false, query = '') {
+  const term = query.trim().toLocaleLowerCase('pt-BR');
+  return users.filter(
+    (user) =>
+      user.active === !inactive &&
+      `${user.name} ${user.contact} ${user.email}`.toLocaleLowerCase('pt-BR').includes(term),
+  );
 }

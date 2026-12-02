@@ -1,37 +1,34 @@
-CREATE TABLE plans (
-  id TEXT PRIMARY KEY NOT NULL,
-  modality TEXT NOT NULL,
-  format TEXT NOT NULL,
-  title TEXT NOT NULL,
-  schedule TEXT NOT NULL,
-  frequency TEXT NOT NULL,
-  price_cents INTEGER,
-  billing TEXT NOT NULL,
-  location TEXT NOT NULL,
-  active INTEGER NOT NULL DEFAULT 1,
-  CHECK (price_cents IS NULL OR price_cents >= 0)
+IF OBJECT_ID(N'dbo.site_plans', N'U') IS NULL
+BEGIN
+CREATE TABLE dbo.site_plans (
+id nvarchar(50) NOT NULL PRIMARY KEY, modality nvarchar(50) NOT NULL,
+ format nvarchar(50) NOT NULL, title nvarchar(80) NOT NULL, schedule nvarchar(300) NOT NULL,
+ frequency nvarchar(100) NOT NULL, price_cents int NULL CHECK(price_cents >= 0),
+ billing nvarchar(50) NOT NULL, location nvarchar(200) NOT NULL, active int NOT NULL DEFAULT 1
 );
+END;
 --> statement-breakpoint
-CREATE TABLE inquiries (
-  id TEXT PRIMARY KEY NOT NULL,
-  name TEXT NOT NULL,
-  contact TEXT NOT NULL,
-  modality TEXT NOT NULL,
-  format TEXT NOT NULL,
-  plan_id TEXT,
-  plan_title TEXT NOT NULL,
-  preferred_schedule TEXT NOT NULL,
-  goal TEXT NOT NULL,
-  created_at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'Novo',
-  user_id TEXT NOT NULL
+IF OBJECT_ID(N'dbo.site_inquiries', N'U') IS NULL
+BEGIN
+CREATE TABLE dbo.site_inquiries (
+id nvarchar(50) NOT NULL PRIMARY KEY, name nvarchar(100) NOT NULL,
+ contact nvarchar(150) NOT NULL, modality nvarchar(50) NOT NULL, format nvarchar(50) NOT NULL,
+ plan_id nvarchar(50) NULL, plan_title nvarchar(80) NOT NULL, preferred_schedule nvarchar(300) NOT NULL,
+ goal nvarchar(500) NOT NULL, created_at nvarchar(30) NOT NULL,
+ status nvarchar(30) NOT NULL DEFAULT N'Novo', user_id nvarchar(100) NOT NULL
 );
+END;
 --> statement-breakpoint
-CREATE TABLE fight_videos (
-  fight_id TEXT PRIMARY KEY NOT NULL,
-  url TEXT NOT NULL
+IF OBJECT_ID(N'dbo.site_fight_videos', N'U') IS NULL
+BEGIN
+CREATE TABLE dbo.site_fight_videos (
+fight_id nvarchar(50) NOT NULL PRIMARY KEY, url nvarchar(200) NOT NULL
 );
-CREATE TABLE login_attempts (
-  id TEXT PRIMARY KEY NOT NULL,
-  created_at TEXT NOT NULL
+END;
+--> statement-breakpoint
+IF OBJECT_ID(N'dbo.site_login_attempts', N'U') IS NULL
+BEGIN
+CREATE TABLE dbo.site_login_attempts (
+id nvarchar(50) NOT NULL PRIMARY KEY, created_at nvarchar(30) NOT NULL
 );
+END;

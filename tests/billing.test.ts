@@ -25,7 +25,7 @@ test('cadastro exige plano, modalidade e dia entre 1 e 31', () => {
     { billingDay: 1.5 },
     { planId: '' },
     { planId: 2147483648 },
-    { modality: 'Outro' },
+    { modality: '' },
   ])
     assert.throws(() => enrollmentChoice({ ...valid, ...change }));
 });
