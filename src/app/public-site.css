@@ -1884,3 +1884,48 @@ html[data-motion-input='pointer'] .public-site .schedule-navigation button:not(:
     flex-basis: calc((100% - 24px) / 4);
   }
 }
+
+#aulas .class-inline-schedule[data-modality='Muay thai'] .schedule-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  gap: 4px;
+  min-height: 60px;
+}
+#aulas .class-inline-schedule .schedule-time small {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+@keyframes schedule-scroll-hint {
+  0%,
+  100% {
+    background-color: transparent;
+    border-color: #ffffff24;
+    color: #f1f0ed;
+  }
+  50% {
+    background-color: #d92626;
+    border-color: #d92626;
+    color: #fff;
+  }
+}
+.public-site .class-row[data-expanded='true'] .schedule-navigation button[data-scroll-hint='true'] {
+  animation: schedule-scroll-hint 1800ms var(--ui-ease-in-out) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site
+    .class-row[data-expanded='true']
+    .schedule-navigation
+    button[data-scroll-hint='true'] {
+    animation: none;
+    background-color: #d92626;
+    border-color: #d92626;
+    color: #fff;
+  }
+}
