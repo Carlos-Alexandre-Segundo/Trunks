@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Modal from './modal';
 import SiteManagement from './site-management';
+import ScheduleManagement from './schedule-management';
 import { api, errorMessage } from '../lib/client-api';
 import BrandLogo from './brand-logo';
 import DashboardIcon from './dashboard-icon';
@@ -30,10 +31,11 @@ const sections = [
   ['overview', 'Visão geral', '01'],
   ['students', 'Usuários', '02'],
   ['plans', 'Planos', '03'],
-  ['enrollments', 'Matrículas', '04'],
-  ['invoices', 'Mensalidades', '05'],
-  ['payments', 'Pagamentos', '06'],
-  ['site', 'Gestão do site', '07'],
+  ['schedules', 'Horários', '04'],
+  ['enrollments', 'Matrículas', '05'],
+  ['invoices', 'Mensalidades', '06'],
+  ['payments', 'Pagamentos', '07'],
+  ['site', 'Gestão do site', '08'],
 ] as const;
 type Section = (typeof sections)[number][0];
 type Form = 'student' | 'plan' | 'enrollment' | 'invoice' | 'payment';
@@ -423,6 +425,7 @@ export default function ProfessorDashboard({
     invoices: ['invoice', 'Nova mensalidade'],
     payments: ['payment', 'Registrar recebimento'],
     site: null,
+    schedules: null,
   };
   const invoiceTable = (invoices: Invoice[]) =>
     invoices.length ? (
@@ -707,6 +710,7 @@ export default function ProfessorDashboard({
                   </section>
                 </>
               )}
+              {section === 'schedules' && <ScheduleManagement />}
               {section === 'students' && (
                 <section className="dash-card">
                   <div className="dash-card-heading">

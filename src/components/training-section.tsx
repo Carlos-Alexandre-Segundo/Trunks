@@ -2,44 +2,59 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Modal from './modal';
-import RegistrationForm from './registration-form';
+import LessonBookingForm from './lesson-booking-form';
 import { api, errorMessage } from '../lib/client-api';
 import { modalities } from '../lib/types';
-import { scheduleFor } from '../lib/training-schedules';
+import {
+  scheduleFor,
+  slotsForDay,
+  type LessonType,
+  type ScheduleRecord,
+} from '../lib/training-schedules';
 
-interface TrainingPlan {
-  id: number;
-  name: string;
-  price: string;
-  timesPerWeek: string;
-  modality: string | null;
-}
 const descriptions = [
   'Fundamentos de socos, guarda, defesa e movimentação.',
   'Técnicas de punhos, chutes, joelhos e cotovelos.',
   'Integração entre luta em pé, quedas e combate no solo.',
 ];
 const modalityLabels = ['Luta com os punhos', 'Técnicas de trocação', 'Artes marciais mistas'];
-const price = (value: string) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value));
-
 function TrainingSchedule({
   modality,
   description,
   id,
+  schedules,
   onContinue,
 }: {
   modality: string;
   description: string;
   id: string;
+  schedules: ScheduleRecord[];
   onContinue: (schedule: string) => void;
 }) {
-  const schedule = scheduleFor(modality);
+  const availableTypes = (['group', 'personal'] as const).filter((type) =>
+    schedules.some(
+      (row) =>
+        row.active &&
+        row.modality.toLowerCase() === modality.toLowerCase() &&
+        row.lessonType === type,
+    ),
+  );
+  const [lessonType, setLessonType] = useState<LessonType>(
+    availableTypes.includes('group') ? 'group' : 'personal',
+  );
+  const schedule = scheduleFor(schedules, modality, lessonType);
   const [scheduleChoice, setScheduleChoice] = useState('');
   const [hasScheduleInteraction, setHasScheduleInteraction] = useState(false);
   const [mobileDay, setMobileDay] = useState(schedule.days[0]);
   const scheduleTrack = useRef<HTMLDivElement>(null);
   const [scheduleEdges, setScheduleEdges] = useState({ start: true, end: false });
+  function chooseLessonType(type: LessonType) {
+    setLessonType(type);
+    setMobileDay(scheduleFor(schedules, modality, type).days[0]);
+    setScheduleChoice('');
+    if (scheduleTrack.current) scheduleTrack.current.scrollLeft = 0;
+    setScheduleEdges({ start: true, end: false });
+  }
   function stopScrollHint() {
     setHasScheduleInteraction(true);
   }
@@ -58,12 +73,32 @@ function TrainingSchedule({
     <div
       className="class-inline-schedule"
       data-modality={modality}
+      data-lesson-type={lessonType}
+      data-slot-count={slotsForDay(schedule, mobileDay).length}
       onPointerDownCapture={stopScrollHint}
       onClickCapture={stopScrollHint}
       onKeyDownCapture={stopScrollHint}
       onFocusCapture={stopScrollHint}
       onWheelCapture={stopScrollHint}
     >
+      {availableTypes.length > 1 && (
+        <div className="schedule-lesson-switch" role="group" aria-label="Tipo de aula">
+          <button
+            type="button"
+            aria-pressed={lessonType === 'group'}
+            onClick={() => chooseLessonType('group')}
+          >
+            Em grupo
+          </button>
+          <button
+            type="button"
+            aria-pressed={lessonType === 'personal'}
+            onClick={() => chooseLessonType('personal')}
+          >
+            Personal
+          </button>
+        </div>
+      )}
       <div className="training-schedules">
         <aside className="schedule-professor" aria-label="Professor da modalidade">
           <div
@@ -87,7 +122,9 @@ function TrainingSchedule({
           </div>
           <div className="schedule-lesson-description">
             <p className="schedule-professor-label">TIPO DE AULA</p>
-            <h4>{modality} · técnica e fundamentos</h4>
+            <h4>
+              {modality} · {lessonType === 'personal' ? 'personal' : 'aula em grupo'}
+            </h4>
             <p>{description}</p>
           </div>
           <details className="schedule-mobile-description">
@@ -117,33 +154,35 @@ function TrainingSchedule({
           </label>
           <div className="schedule-toolbar">
             <p className="data-note">
-              {schedule.example ? 'Horários de exemplo' : 'Horários de muay thai'}
+              {lessonType === 'personal' ? 'Horários de personal' : 'Horários em grupo'}
             </p>
-            <div
-              className="schedule-navigation"
-              role="group"
-              aria-label="Navegar nos horários da semana"
-            >
-              <button
-                type="button"
-                disabled={scheduleEdges.start}
-                onClick={(event) => scrollSchedules(-1, event.detail === 0)}
-                aria-label="Horários anteriores"
-                aria-controls={id}
+            {schedule.days.some((day) => slotsForDay(schedule, day).length > 4) && (
+              <div
+                className="schedule-navigation"
+                role="group"
+                aria-label="Navegar nos horários da semana"
               >
-                ←
-              </button>
-              <button
-                type="button"
-                disabled={scheduleEdges.end}
-                data-scroll-hint={!hasScheduleInteraction && !scheduleEdges.end}
-                onClick={(event) => scrollSchedules(1, event.detail === 0)}
-                aria-label="Próximos horários"
-                aria-controls={id}
-              >
-                →
-              </button>
-            </div>
+                <button
+                  type="button"
+                  disabled={scheduleEdges.start}
+                  onClick={(event) => scrollSchedules(-1, event.detail === 0)}
+                  aria-label="Horários anteriores"
+                  aria-controls={id}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  disabled={scheduleEdges.end}
+                  data-scroll-hint={!hasScheduleInteraction && !scheduleEdges.end}
+                  onClick={(event) => scrollSchedules(1, event.detail === 0)}
+                  aria-label="Próximos horários"
+                  aria-controls={id}
+                >
+                  →
+                </button>
+              </div>
+            )}
           </div>
           <div
             id={id}
@@ -166,18 +205,20 @@ function TrainingSchedule({
                 data-mobile-active={mobileDay === day}
               >
                 <h3>{day}</h3>
-                {schedule.slots.map(({ time, audience }) => {
-                  const choice = `${day} · ${time}${audience ? ` · ${audience}` : ''}`;
+                {slotsForDay(schedule, day).map(({ time, endTime, audience }) => {
+                  const interval = endTime ? `${time} às ${endTime}` : time;
+                  const choice = `${day} · ${interval}${audience ? ` · ${audience}` : ''}${lessonType === 'personal' ? ' · Personal' : ''}`;
                   return (
                     <button
                       key={time}
                       type="button"
                       className="schedule-time"
-                      aria-label={`${day}, ${time}${audience ? `, ${audience}` : ''}`}
+                      aria-label={`${day}, ${interval}${audience ? `, ${audience}` : ''}${lessonType === 'personal' ? ', Personal' : ''}`}
                       aria-pressed={scheduleChoice === choice}
                       onClick={() => setScheduleChoice(choice)}
                     >
                       <span>{time}</span>
+                      {endTime && <small>às {endTime}</small>}
                       {audience && <small>{audience}</small>}
                     </button>
                   );
@@ -209,39 +250,35 @@ function TrainingSchedule({
 
 export default function TrainingSection() {
   const [open, setOpen] = useState(false);
+  const [schedules, setSchedules] = useState<ScheduleRecord[]>([]);
+  const [schedulesLoading, setSchedulesLoading] = useState(true);
+  const [scheduleError, setScheduleError] = useState('');
+  async function loadSchedules() {
+    setSchedulesLoading(true);
+    setScheduleError('');
+    try {
+      const result = await api<{ schedules: ScheduleRecord[] }>('/api/training-schedules');
+      setSchedules(result.schedules);
+    } catch (failure) {
+      setScheduleError(errorMessage(failure));
+    } finally {
+      setSchedulesLoading(false);
+    }
+  }
+  useEffect(() => {
+    void loadSchedules();
+  }, []);
+
   const [expandedClass, setExpandedClass] = useState<string | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState('');
   const [modality, setModality] = useState('Boxe');
-  const [plans, setPlans] = useState<TrainingPlan[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   function openBooking(chosenModality: string, schedule = '') {
     setModality(chosenModality);
     setSelectedSchedule(schedule);
-    setError('');
     setOpen(true);
   }
 
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    setLoading(true);
-    setError('');
-    api<{ plans: TrainingPlan[] }>('/api/training-plans')
-      .then((catalog) => {
-        if (active) setPlans(catalog.plans);
-      })
-      .catch((failure) => {
-        if (active) setError(errorMessage(failure));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [open]);
   return (
     <>
       <section className="section classes" id="aulas">
@@ -306,17 +343,31 @@ export default function TrainingSection() {
               >
                 <div className="class-row-content">
                   <div className="class-row-details">
-                    {m === 'Muay thai' ? (
+                    {schedulesLoading ? (
+                      <p role="status">Consultando horários…</p>
+                    ) : scheduleError ? (
+                      <div role="alert">
+                        <p>{scheduleError}</p>
+                        <button
+                          type="button"
+                          className="plain-button"
+                          onClick={() => void loadSchedules()}
+                        >
+                          Tentar novamente
+                        </button>
+                      </div>
+                    ) : schedules.some(
+                        (row) => row.active && row.modality.toLowerCase() === m.toLowerCase(),
+                      ) ? (
                       <TrainingSchedule
                         modality={m}
                         description={descriptions[index]}
                         id={`schedule-week-times-${index}`}
+                        schedules={schedules}
                         onContinue={(schedule) => openBooking(m, schedule)}
                       />
                     ) : (
-                      <div className="class-row-description">
-                        <p>{descriptions[index]}</p>
-                      </div>
+                      <p>Nenhum horário publicado para esta modalidade. Consulte o professor.</p>
                     )}
                   </div>
                 </div>
@@ -325,54 +376,16 @@ export default function TrainingSection() {
           ))}
         </div>
         <p className="data-note">
-          Conheça os planos mensais e faça seu cadastro. Horários e disponibilidade são confirmados
-          com o professor.
+          Escolha uma modalidade e um horário para solicitar sua aula pelo WhatsApp.
         </p>
       </section>
 
-      <Modal title={`${modality}: planos e cadastro.`} open={open} onClose={() => setOpen(false)}>
-        {selectedSchedule && (
-          <p className="dialog-intro">
-            Horário selecionado: <strong>{selectedSchedule}</strong>.
-            {scheduleFor(modality).example
-              ? ' Esta é uma opção fictícia; confirme os horários reais com o professor.'
-              : ' Confirme a disponibilidade com o professor.'}
-          </p>
-        )}
-        <p className="dialog-intro">
-          Consulte os planos mensais da academia. Confirme com o professor qual opção atende à
-          modalidade escolhida e às aulas em grupo ou particulares.
-        </p>
-        <div className="training-catalog" aria-busy={loading}>
-          {loading ? (
-            <p role="status">Consultando planos…</p>
-          ) : error ? (
-            <p role="alert">{error}</p>
-          ) : plans.some((plan) => plan.modality === modality) ? (
-            <ul>
-              {plans
-                .filter((plan) => plan.modality === modality)
-                .map((plan) => (
-                  <li key={plan.id}>
-                    <strong>{plan.name}</strong>
-                    <span>{price(plan.price)} / mês</span>
-                    <small>
-                      {/^\d$/.test(plan.timesPerWeek)
-                        ? `${plan.timesPerWeek}x por semana`
-                        : plan.timesPerWeek}
-                    </small>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            <p>Consulte o professor para conhecer os planos disponíveis.</p>
-          )}
-        </div>
-        <p className="data-note">
-          Horários e vagas são confirmados pelo professor. Você pode manter planos em grupo e
-          particulares ao mesmo tempo, com mensalidades próprias.
-        </p>
-        <RegistrationForm initialModality={modality} />
+      <Modal title={`Agendar aula de ${modality}`} open={open} onClose={() => setOpen(false)}>
+        <LessonBookingForm
+          key={`${modality}-${selectedSchedule}`}
+          modality={modality}
+          schedule={selectedSchedule}
+        />
       </Modal>
     </>
   );

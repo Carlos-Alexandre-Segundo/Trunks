@@ -88,3 +88,22 @@ Não há mais geração automática de alunos, planos ou valores fictícios no d
 O botão ADMIN no cabeçalho leva a `/dashboard`, que continua exigindo sessão e perfil autorizado no servidor. O cadastro público continua criando apenas ALUNO. Promover um administrador é uma operação controlada no banco, nunca uma opção do formulário ou um privilégio concedido pelo botão.
 
 O teste de integração das rotas antigas requer `TEST_DATABASE_URL` apontando para um banco SQL Server vazio e exclusivo para testes. Sem essa variável, esse teste é ignorado; os demais testes continuam locais.
+
+## Horários das aulas no SQL Server
+
+A grade pública usa `dbo.class_schedules`, consultada por `GET /api/training-schedules`, sem horários fixos no frontend. Professores e administradores podem acessar **Dashboard → Horários** para cadastrar, editar, inativar ou reativar horários por modalidade, tipo de aula, dia, início, término e público. Somente os horários ativos aparecem no site; a grade é atualizada ao recarregar a página pública.
+
+Na primeira instalação desta versão, execute a migração antes de iniciar o site:
+
+```powershell
+npx prisma db execute --file prisma/sql/20261212_class_schedules.sql --schema prisma/schema.prisma
+npx prisma generate
+```
+
+A migração insere os 93 horários iniciais somente na criação da tabela. Reexecutá-la não substitui alterações feitas no painel. O término é obrigatório para aulas Personal. Um mesmo início não pode ser duplicado na mesma modalidade, tipo e dia; horários desativados podem ser reativados pelo formulário de edição.
+
+## Solicitação de aula pelo WhatsApp
+
+Após selecionar o horário, o visitante informa apenas nome e telefone. O botão **Solicitar pelo WhatsApp** abre uma mensagem para `+55 69 9346-7434`, com os dados de contato, a modalidade e o horário de interesse; o próprio visitante confirma o envio no WhatsApp. O destinatário público está em `src/lib/lesson-booking.ts`.
+
+Esse pedido não cria uma conta nem uma matrícula no SQL Server. O cadastro de alunos continua disponível nas páginas de cadastro e no painel.

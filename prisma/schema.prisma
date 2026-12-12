@@ -74,5 +74,20 @@ model Modality {
   id Int @id @default(autoincrement())
   name String @unique @db.VarChar(20)
   plans Plan[]
+  schedules ClassSchedule[]
   @@map("modalities")
+}
+
+model ClassSchedule {
+  id           Int      @id @default(autoincrement())
+  modalityName String   @map("modality_name") @db.VarChar(20)
+  lessonType   String   @map("lesson_type") @db.VarChar(10)
+  weekday      Int      @map("day_of_week") @db.TinyInt
+  startTime    String   @map("start_time") @db.VarChar(5)
+  endTime      String?  @map("end_time") @db.VarChar(5)
+  audience     String?  @db.VarChar(10)
+  active       Boolean  @default(true) @map("is_active")
+  modality     Modality @relation(fields: [modalityName], references: [name], onDelete: NoAction, onUpdate: NoAction, map: "fk_class_schedules_modality")
+  @@unique([modalityName, lessonType, weekday, startTime], map: "uq_class_schedules_slot")
+  @@map("class_schedules")
 }

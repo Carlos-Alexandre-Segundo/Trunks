@@ -1885,7 +1885,9 @@ html[data-motion-input='pointer'] .public-site .schedule-navigation button:not(:
   }
 }
 
-#aulas .class-inline-schedule[data-modality='Muay thai'] .schedule-time {
+#aulas
+  .class-inline-schedule:is([data-modality='Muay thai'], [data-lesson-type='personal'])
+  .schedule-time {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1927,5 +1929,44 @@ html[data-motion-input='pointer'] .public-site .schedule-navigation button:not(:
     background-color: #d92626;
     border-color: #d92626;
     color: #fff;
+  }
+}
+
+#aulas .schedule-lesson-switch {
+  display: flex;
+  gap: 8px;
+  max-width: 360px;
+  margin-top: 20px;
+}
+#aulas .schedule-lesson-switch button {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #ffffff24;
+  background: transparent;
+  color: #ccc;
+  font:
+    500 13px/1.4 var(--font-editorial-body),
+    sans-serif;
+  cursor: pointer;
+}
+#aulas .schedule-lesson-switch button[aria-pressed='true'] {
+  background: #d92626;
+  border-color: #d92626;
+  color: #fff;
+}
+#aulas .schedule-lesson-switch button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  #aulas .class-inline-schedule[data-lesson-type='personal'][data-slot-count='3'] .schedule-time {
+    flex-basis: calc((100% - 16px) / 3);
+  }
+}
+
+@media (max-width: 620px) {
+  #aulas .class-inline-schedule[data-slot-count='3'] .schedule-navigation {
+    display: none;
   }
 }

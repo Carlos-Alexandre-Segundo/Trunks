@@ -1,0 +1,31 @@
+.lesson-booking-form {
+  display: grid;
+  gap: 20px;
+}
+.lesson-booking-form label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.lesson-booking-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.lesson-booking-form .lesson-booking-context {
+  margin: 0 0 4px;
+}
+.lesson-booking-form .button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.lesson-booking-form .data-note,
+.lesson-booking-form .form-status {
+  margin: 0;
+}

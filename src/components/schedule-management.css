@@ -1,0 +1,50 @@
+.schedule-admin-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.schedule-admin-filters label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.schedule-admin-filters select {
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid #ffffff26;
+  background: #171717;
+  color: inherit;
+  font: inherit;
+}
+.schedule-admin-fields {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.schedule-admin-fields small {
+  color: #aaa;
+  font-size: 12px;
+}
+.schedule-admin-fields .schedule-admin-active {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dash-schedules .dash-card-heading p {
+  margin: 8px 0 0;
+  color: #aaa;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .schedule-admin-filters {
+    grid-template-columns: 1fr;
+  }
+  .schedule-admin-filters select {
+    font-size: 16px;
+  }
+  .dash-schedules .dash-card-heading {
+    flex-wrap: wrap;
+  }
+}

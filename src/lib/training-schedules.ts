@@ -1,30 +1,59 @@
+export type LessonType = 'group' | 'personal';
+export const scheduleDayNames = [
+  'Segunda',
+  'Terça',
+  'Quarta',
+  'Quinta',
+  'Sexta',
+  'Sábado',
+  'Domingo',
+];
+export interface ScheduleRecord {
+  id: number;
+  modality: string;
+  lessonType: LessonType;
+  weekday: number;
+  startTime: string;
+  endTime: string | null;
+  audience: 'Infantil' | null;
+  active: boolean;
+}
 interface ScheduleSlot {
   time: string;
+  endTime?: string;
   audience?: 'Infantil';
 }
 interface TrainingSchedule {
   days: string[];
   slots: ScheduleSlot[];
-  example: boolean;
+  slotsByDay: Record<string, ScheduleSlot[]>;
 }
-const muayThaiSchedule: TrainingSchedule = {
-  days: ['Segunda', 'Quarta', 'Sexta'],
-  slots: [
-    { time: '06:00' },
-    { time: '08:00' },
-    { time: '09:00', audience: 'Infantil' },
-    { time: '17:00' },
-    { time: '18:20', audience: 'Infantil' },
-    { time: '19:30' },
-    { time: '20:30' },
-  ],
-  example: false,
-};
-const exampleSchedule: TrainingSchedule = {
-  days: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-  slots: ['06:00', '07:30', '10:00', '17:00', '18:00', '19:30', '20:30'].map((time) => ({ time })),
-  example: true,
-};
-export function scheduleFor(modality: string): TrainingSchedule {
-  return modality === 'Muay thai' ? muayThaiSchedule : exampleSchedule;
+export function slotsForDay(schedule: TrainingSchedule, day: string): ScheduleSlot[] {
+  return schedule.slotsByDay[day] ?? [];
+}
+export function scheduleFor(
+  records: ScheduleRecord[],
+  modality: string,
+  lessonType: LessonType,
+): TrainingSchedule {
+  const rows = records
+    .filter(
+      (row) =>
+        row.active &&
+        row.modality.toLocaleLowerCase('pt-BR') === modality.toLocaleLowerCase('pt-BR') &&
+        row.lessonType === lessonType,
+    )
+    .sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime));
+  const slotsByDay: Record<string, ScheduleSlot[]> = {};
+  for (const row of rows) {
+    const day = scheduleDayNames[row.weekday - 1];
+    if (!day) continue;
+    (slotsByDay[day] ??= []).push({
+      time: row.startTime,
+      ...(row.endTime ? { endTime: row.endTime } : {}),
+      ...(row.audience ? { audience: row.audience } : {}),
+    });
+  }
+  const days = Object.keys(slotsByDay);
+  return { days, slots: slotsByDay[days[0]] ?? [], slotsByDay };
 }
