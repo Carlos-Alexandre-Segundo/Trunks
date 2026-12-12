@@ -1,6 +1,5 @@
 import './public-site.css';
 import './story-spotlight.css';
-import './teaching.css';
 import SpartanPortrait from '@/components/spartan-portrait';
 import ScrollEffectsControl from '@/components/scroll-effects-control';
 import UniverseScene from '@/components/universe-scene';
@@ -31,7 +30,6 @@ export default function Home() {
         <nav aria-label="Principal">
           <a href="#historia">O atleta</a>
           <a href="#lutas">Lutas</a>
-          <a href="#metodo">Ensino</a>
           <a href="#aulas">Aulas</a>
           <a href="#academia">Academia</a>
           <ProfessorPanel />
@@ -78,8 +76,8 @@ export default function Home() {
                   <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
               </a>
-              <a className="text-link" href="#metodo">
-                CONHEÇA O ENSINO
+              <a className="text-link" href="#historia">
+                CONHEÇA O ATLETA
               </a>
             </div>
           </div>
@@ -148,59 +146,6 @@ export default function Home() {
           </div>
         </section>
         <FightSection />
-        <section className="section teaching" id="metodo" aria-labelledby="teaching-title">
-          <div className="teaching-intro">
-            <h2 id="teaching-title">
-              Da técnica
-              <br />
-              ao combate.
-            </h2>
-            <p>
-              Boxe, muay thai e MMA. Conheça os fundamentos e as técnicas que fazem parte das aulas
-              com João Felipe.
-            </p>
-          </div>
-          <div>
-            <dl className="teaching-topics">
-              <div>
-                <dt>
-                  <span className="teaching-code" aria-hidden="true">
-                    01 / BOXE
-                  </span>
-                  Fundamentos do boxe
-                </dt>
-                <dd>Guarda, movimentação e socos: a base técnica da luta com os punhos.</dd>
-              </div>
-              <div>
-                <dt>
-                  <span className="teaching-code" aria-hidden="true">
-                    02 / MUAY THAI
-                  </span>
-                  Luta em pé no muay thai
-                </dt>
-                <dd>
-                  Punhos, chutes, joelhos e cotovelos. As ferramentas da modalidade organizadas no
-                  treino.
-                </dd>
-              </div>
-              <div>
-                <dt>
-                  <span className="teaching-code" aria-hidden="true">
-                    03 / MMA
-                  </span>
-                  Integração no MMA
-                </dt>
-                <dd>
-                  Luta em pé, quedas e combate no solo. Técnicas que se encontram nas artes marciais
-                  mistas.
-                </dd>
-              </div>
-            </dl>
-            <a className="text-link" href="#aulas">
-              ESCOLHA SUA MODALIDADE ↗
-            </a>
-          </div>
-        </section>
         <TrainingSection />
         <section className="universe" id="universo" aria-labelledby="universe-title">
           <div className="universe-stage">
@@ -251,13 +196,9 @@ export default function Home() {
               <p className="universe-label">03 / A FORMAÇÃO</p>
               <h2>Antes do lutador, existe o aluno.</h2>
               <p>
-                O personagem evolui treinando com Vegeta. João Felipe começa no taekwondo aos nove
-                anos e segue sua formação nas artes marciais, tendo Henerson Neném como treinador no
-                MMA.
-              </p>
-              <p>
-                A aproximação está no processo: aprender, repetir, corrigir e colocar a técnica à
-                prova. O apelido vem da ficção. A formação acontece no treino.
+                O personagem evolui treinando com Vegeta. No treino de João Felipe, aprender,
+                repetir e corrigir também fazem parte do processo. O apelido vem da ficção; a
+                técnica se constrói na prática.
               </p>
               <a
                 className="universe-source"
@@ -272,16 +213,9 @@ export default function Home() {
               <p className="universe-label">04 / O RECOMEÇO</p>
               <h2>Voltar também é uma conquista.</h2>
               <p>
-                A história de Trunks passa por enfrentar novamente aquilo que parecia ter vencido
-                seu futuro.
+                Trunks volta para enfrentar o que parecia ter vencido seu futuro. Para João,
+                recomeçar significou superar as lesões e voltar ao cage.
               </p>
-              <p>
-                Na trajetória de João, o recomeço é real: depois de três anos enfrentando lesões,
-                ele voltou a vencer no primeiro round do BRTL 8, em 2025.
-              </p>
-              <blockquote>
-                “Eu treino todos os dias do ano.”<cite>FELIPE TRUNKS · AO GE, 2025</cite>
-              </blockquote>
               <a
                 className="universe-source"
                 href="https://ge.globo.com/ro/noticia/2025/09/02/oitava-edicao-do-brtl-fight-combat-agita-porto-velho-e-proxima-parada-ja-tem-data-27-de-setembro-no-acre.ghtml"
@@ -311,41 +245,6 @@ export default function Home() {
               </a>
             </article>
           </div>
-        </section>
-        <section className="section journey">
-          <div>
-            <p className="eyebrow blue">04 / A TRAJETÓRIA</p>
-            <h2>
-              Construído
-              <br />
-              em cada round.
-            </h2>
-            <p className="journey-intro">
-              Uma história que começa na infância e segue em movimento.
-            </p>
-          </div>
-          <ol className="timeline">
-            <li>
-              <span>O COMEÇO</span>
-              <h3>Taekwondo aos nove anos</h3>
-              <p>O primeiro contato com as artes marciais e o início de uma paixão.</p>
-            </li>
-            <li>
-              <span>2018</span>
-              <h3>Primeiro passo no MMA profissional</h3>
-              <p>Vitória por decisão unânime sobre Vitor Souza no FGC 4.</p>
-            </li>
-            <li>
-              <span>2020 — 2021</span>
-              <h3>Levando Rondônia mais longe</h3>
-              <p>Passagens por Pro Fight MMA Brasil, NFC, BFS e IFL.</p>
-            </li>
-            <li>
-              <span>2025</span>
-              <h3>O retorno</h3>
-              <p>Vitória por finalização no primeiro round do BRTL 8, em Porto Velho.</p>
-            </li>
-          </ol>
         </section>
         <section className="section gym" id="academia" aria-labelledby="gym-title">
           <div className="gym-copy">
@@ -396,19 +295,22 @@ export default function Home() {
             </span>
           </a>
         </section>
-        <section className="contact section" id="contato">
-          <p className="eyebrow">05 / CONTATO</p>
-          <h2>
-            Vamos falar
-            <br />
-            sobre <span>treino.</span>
+        <section className="contact section" id="contato" aria-labelledby="contact-title">
+          <p className="eyebrow">04 / CONTATO</p>
+          <h2 id="contact-title">
+            Fale com
+            <br />o <span>Trunks.</span>
           </h2>
           <div className="contact-bottom">
-            <p>
-              Informações sobre aulas de boxe, muay thai e MMA.
-              <br />
-              Contato também para eventos e parcerias.
-            </p>
+            <p>Tire suas dúvidas sobre as aulas ou entre em contato para eventos e parcerias.</p>
+            <a
+              className="button"
+              href="https://www.instagram.com/jftrunks/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              CONVERSAR NO INSTAGRAM <span aria-hidden="true">↗</span>
+            </a>
           </div>
         </section>
       </main>

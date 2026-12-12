@@ -9,6 +9,8 @@
   --ui-list-exit: calc(220ms * var(--ui-motion-enabled));
   --ui-step-enter: calc(160ms * var(--ui-motion-enabled));
   --ui-notice-enter: calc(140ms * var(--ui-motion-enabled));
+  --ui-accordion-enter: calc(400ms * var(--ui-motion-enabled));
+  --ui-accordion-exit: calc(220ms * var(--ui-motion-enabled));
   --ui-modal-scale: 0.98;
   --ui-list-offset: 6px;
 }
