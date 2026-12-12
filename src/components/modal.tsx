@@ -6,12 +6,14 @@ export default function Modal({
   onClose,
   children,
   wide = false,
+  className = '',
 }: {
   title: string;
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [lastView, setLastView] = useState({ title, children });
@@ -33,8 +35,12 @@ export default function Modal({
   return (
     <dialog
       ref={ref}
-      className={`panel-dialog ${wide ? 'admin-dialog' : ''}`}
+      className={`panel-dialog ${wide ? 'admin-dialog' : ''} ${className}`}
       onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       aria-label={visibleTitle}
     >
       <div className="dialog-top">

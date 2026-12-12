@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyAction,
+  usersByStatus,
   emptyData,
-  withoutDemoData,
+  mergeDashboardCatalog,
   invoiceStatus,
   readDashboard,
   type DashboardData,
@@ -108,57 +109,102 @@ test('dados inválidos ou referências quebradas não são carregados', () => {
   );
 });
 
-function legacyDemo(): DashboardData {
-  const base = enrolled();
-  return {
-    version: 1,
-    students: base.students.map((item) => ({ ...item, id: 'demo-student-1' })),
-    plans: base.plans.map((item) => ({ ...item, id: 'demo-plan-boxe' })),
-    enrollments: base.enrollments.map((item) => ({
-      ...item,
-      id: 'demo-enrollment-1',
-      studentId: 'demo-student-1',
-      planId: 'demo-plan-boxe',
-    })),
-    invoices: base.invoices.map((item) => ({
-      ...item,
-      id: 'demo-invoice-1',
-      enrollmentId: 'demo-enrollment-1',
-    })),
-    payments: [
-      {
-        id: 'demo-payment-1',
-        invoiceId: 'demo-invoice-1',
-        amount: 15000,
-        date: '2020-01-10',
-        method: 'Pix',
-      },
-    ],
-  };
-}
-
-test('remove exemplos antigos de todas as coleções sem recriá-los ou apagar cadastros próprios', () => {
-  const existing = enrolled();
-  const demo = legacyDemo();
-  assert.deepEqual(withoutDemoData(demo), emptyData());
-  const mixed: DashboardData = {
-    version: 1,
-    students: [...existing.students, ...demo.students],
-    plans: [...existing.plans, ...demo.plans],
-    enrollments: [...existing.enrollments, ...demo.enrollments],
-    invoices: [...existing.invoices, ...demo.invoices],
-    payments: [...existing.payments, ...demo.payments],
-  };
-  const clean = withoutDemoData(readDashboard(JSON.stringify(mixed)));
-  assert.deepEqual(clean, existing);
-  assert.equal(withoutDemoData(clean), clean);
-  assert.equal(mixed.students.length, 2);
+test('sincronizar banco preserva referências locais e não recria alunos excluídos sem vínculos', () => {
+  const data = enrolled();
+  data.students.push({ ...data.students[0], id: 'db-user-999' });
+  const incoming = { ...data.students[0], id: 'db-user-12', name: 'Aluno do banco' };
+  const merged = mergeDashboardCatalog(data, { students: [incoming], plans: [] });
+  assert.equal(
+    merged.students.some((student) => student.id === 'db-user-999'),
+    false,
+  );
+  assert.equal(
+    merged.students.some((student) => student.id === 's1'),
+    true,
+  );
+  assert.equal(
+    merged.plans.some((plan) => plan.id === 'p1'),
+    true,
+  );
+  assert.equal(
+    merged.students.some((student) => student.id === 'db-user-12'),
+    true,
+  );
+  assert.deepEqual(readDashboard(JSON.stringify(merged)), merged);
+  const updated = mergeDashboardCatalog(merged, {
+    students: [{ ...incoming, active: false }],
+    plans: [],
+  });
+  assert.equal(updated.students.filter((student) => student.id === incoming.id).length, 1);
+  assert.equal(updated.students.find((student) => student.id === incoming.id)?.active, false);
 });
 
-test('preserva o armazenamento quando um cadastro próprio depende de um exemplo', () => {
-  const data = legacyDemo();
-  data.enrollments.push({ ...data.enrollments[0], id: 'matricula-propria' });
-  const original = JSON.stringify(data);
-  assert.throws(() => withoutDemoData(data), /dados foram preservados/);
-  assert.equal(JSON.stringify(data), original);
+test('exclusão local remove apenas aluno sem vínculos e mantém histórico inclusive encerrado', () => {
+  const data = enrolled();
+  assert.throws(() => applyAction(data, { type: 'deleteStudent', id: 's1' }), /histórico/);
+  const ended = applyAction(data, { type: 'endEnrollment', id: 'm1' });
+  assert.throws(() => applyAction(ended, { type: 'deleteStudent', id: 's1' }), /histórico/);
+  const added = applyAction(data, {
+    type: 'student',
+    value: { id: 's2', name: 'Aluno avulso', contact: '69999999999', email: '', active: false },
+  });
+  const result = applyAction(added, { type: 'deleteStudent', id: 's2' });
+  assert.deepEqual(result.students, data.students);
+  assert.deepEqual(result.enrollments, data.enrollments);
+  assert.deepEqual(result.invoices, data.invoices);
+  assert.equal(added.students.length, 2);
+});
+
+test('catálogo elimina planos locais avulsos e preserva apenas referências de histórico', () => {
+  const data = enrolled();
+  data.plans.push({ ...data.plans[0], id: 'local-plan-old', name: 'Boxe Essencial' });
+  const actual = { ...data.plans[0], id: 'db-plan-2', name: 'Personal Boxe' };
+  const merged = mergeDashboardCatalog(data, { students: [], plans: [actual] });
+  assert.equal(
+    merged.plans.some((plan) => plan.id === 'local-plan-old'),
+    false,
+  );
+  assert.equal(
+    merged.plans.some((plan) => plan.id === 'p1'),
+    true,
+  );
+  assert.deepEqual(
+    merged.plans.filter((plan) => plan.id.startsWith('db-plan-')),
+    [actual],
+  );
+  assert.deepEqual(readDashboard(JSON.stringify(merged)), merged);
+});
+
+test('usuários ativos de todos os perfis ficam juntos e inativação preserva histórico', () => {
+  const data = enrolled();
+  data.students.push(
+    { id: 'admin', name: 'Admin', email: '', contact: '', active: true, roleName: 'ADMIN' },
+    {
+      id: 'teacher',
+      name: 'Professor',
+      email: '',
+      contact: '',
+      active: true,
+      roleName: 'PROFESSOR',
+    },
+    { id: 'inactive', name: 'Inativo', email: '', contact: '', active: false, roleName: 'ALUNO' },
+  );
+  assert.deepEqual(
+    usersByStatus(data.students).map((user) => user.id),
+    ['s1', 'admin', 'teacher'],
+  );
+  assert.deepEqual(
+    usersByStatus(data.students, true).map((user) => user.id),
+    ['inactive'],
+  );
+  assert.equal(usersByStatus(data.students, false, 'PROFESSOR')[0].id, 'teacher');
+  const inactive = applyAction(data, { type: 'toggleStudent', id: 's1' });
+  assert(!usersByStatus(inactive.students).some((user) => user.id === 's1'));
+  assert(usersByStatus(inactive.students, true).some((user) => user.id === 's1'));
+  assert.deepEqual(inactive.invoices, data.invoices);
+  assert.deepEqual(inactive.payments, data.payments);
+  assert.deepEqual(inactive.enrollments, data.enrollments);
+  const active = applyAction(inactive, { type: 'toggleStudent', id: 's1' });
+  assert(usersByStatus(active.students).some((user) => user.id === 's1'));
+  assert(!usersByStatus(active.students, true).some((user) => user.id === 's1'));
 });

@@ -1,3 +1,4 @@
+import { enrollmentChoice, type EnrollmentChoice } from '../lib/billing.ts';
 import { randomBytes } from 'node:crypto';
 import { CODE_RESEND_SECONDS } from '../lib/verification.ts';
 
@@ -53,7 +54,10 @@ export function registrationData(value: unknown): NewStudent {
   };
 }
 
-export function registrationHandler(create: (student: NewStudent) => Promise<unknown>) {
+export function registrationHandler(
+  create: (student: NewStudent, choice?: EnrollmentChoice) => Promise<unknown>,
+  requirePlan = false,
+) {
   // shortcut: limite por processo nesta etapa local; usar contador compartilhado antes de escalar réplicas.
   let windowStart = 0;
   let attempts = 0;
@@ -86,7 +90,10 @@ export function registrationHandler(create: (student: NewStudent) => Promise<unk
       } catch {
         return reply({ error: 'Cadastro inválido.' }, 400);
       }
-      await create(registrationData(input));
+      await create(
+        registrationData(input),
+        requirePlan ? enrollmentChoice(input as Record<string, unknown>) : undefined,
+      );
       return reply(
         { registered: true, verificationPending: true, retryAfter: CODE_RESEND_SECONDS },
         201,

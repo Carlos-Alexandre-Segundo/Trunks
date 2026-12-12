@@ -108,19 +108,21 @@ export async function handleAPI(req: Request) {
       if (method === 'POST') {
         const since = new Date(Date.now() - 15 * 60000).toISOString();
         const attempts = await DB.prepare(
-          'SELECT COUNT(*) AS count FROM login_attempts WHERE created_at>?',
+          'SELECT COUNT(*) AS count FROM dbo.site_login_attempts WHERE created_at>?',
         )
           .bind(since)
           .first();
         if (Number(attempts?.count) >= 10) fail('Muitas tentativas. Aguarde 15 minutos.', 429);
         const b = await body(req);
         if (!passwordMatches(b.password)) {
-          await DB.prepare('INSERT INTO login_attempts(id,created_at) VALUES(?,?)')
+          await DB.prepare('INSERT INTO dbo.site_login_attempts(id,created_at) VALUES(?,?)')
             .bind(randomUUID(), new Date().toISOString())
             .run();
           fail('Senha incorreta.', 401);
         }
-        await DB.prepare('DELETE FROM login_attempts WHERE created_at<?').bind(since).run();
+        await DB.prepare('DELETE FROM dbo.site_login_attempts WHERE created_at<?')
+          .bind(since)
+          .run();
         const response = json({ ok: true });
         response.headers.set('Set-Cookie', sessionCookie(sessionToken(true), req));
         return response;
@@ -130,9 +132,9 @@ export async function handleAPI(req: Request) {
       fail('Acesso restrito ao responsável pelo site.', 403);
     if (path === '/api/catalog' && method === 'GET') {
       const plans = await DB.prepare(
-        'SELECT * FROM plans WHERE active = 1 ORDER BY modality, title',
+        'SELECT * FROM dbo.site_plans WHERE active = 1 ORDER BY modality, title',
       ).all();
-      const videos = await DB.prepare('SELECT * FROM fight_videos').all();
+      const videos = await DB.prepare('SELECT * FROM dbo.site_fight_videos').all();
       return json({ plans: plans.results, videos: videos.results });
     }
     if (path === '/api/inquiries' && method === 'POST') {
@@ -157,7 +159,7 @@ export async function handleAPI(req: Request) {
       let plan: Pick<Plan, 'id' | 'title' | 'modality' | 'format'> | null = null;
       if (b.plan_id) {
         plan = await DB.prepare(
-          'SELECT id,title,modality,format FROM plans WHERE id=? AND active=1',
+          'SELECT id,title,modality,format FROM dbo.site_plans WHERE id=? AND active=1',
         )
           .bind(text(b.plan_id, 50))
           .first<Pick<Plan, 'id' | 'title' | 'modality' | 'format'>>();
@@ -165,7 +167,7 @@ export async function handleAPI(req: Request) {
           fail('O plano mudou. Atualize as opções e tente novamente.');
       }
       const recent = await DB.prepare(
-        'SELECT COUNT(*) AS count FROM inquiries WHERE user_id=? AND created_at>?',
+        'SELECT COUNT(*) AS count FROM dbo.site_inquiries WHERE user_id=? AND created_at>?',
       )
         .bind(user, new Date(Date.now() - 3600000).toISOString())
         .first();
@@ -173,7 +175,7 @@ export async function handleAPI(req: Request) {
         fail('Você já enviou várias solicitações. Tente novamente mais tarde.', 429);
       const id = crypto.randomUUID();
       await DB.prepare(
-        'INSERT INTO inquiries (id,name,contact,modality,format,plan_id,plan_title,preferred_schedule,goal,created_at,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO dbo.site_inquiries (id,name,contact,modality,format,plan_id,plan_title,preferred_schedule,goal,created_at,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
       )
         .bind(
           id,
@@ -194,13 +196,15 @@ export async function handleAPI(req: Request) {
       return response;
     }
     if (path === '/api/admin/plans' && method === 'GET')
-      return json((await DB.prepare('SELECT * FROM plans ORDER BY modality,title').all()).results);
+      return json(
+        (await DB.prepare('SELECT * FROM dbo.site_plans ORDER BY modality,title').all()).results,
+      );
     if (path === '/api/admin/plans' && method === 'POST') {
       const b = await body(req),
         p = validatePlan(b),
         id = b.id ? text(b.id, 50) : crypto.randomUUID();
       await DB.prepare(
-        'INSERT INTO plans (id,modality,format,title,schedule,frequency,price_cents,billing,location,active) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET modality=excluded.modality,format=excluded.format,title=excluded.title,schedule=excluded.schedule,frequency=excluded.frequency,price_cents=excluded.price_cents,billing=excluded.billing,location=excluded.location,active=excluded.active',
+        'MERGE dbo.site_plans WITH (HOLDLOCK) AS target USING (VALUES (?,?,?,?,?,?,?,?,?,?)) AS source (id,modality,format,title,schedule,frequency,price_cents,billing,location,active) ON target.id=source.id WHEN MATCHED THEN UPDATE SET modality=source.modality,format=source.format,title=source.title,schedule=source.schedule,frequency=source.frequency,price_cents=source.price_cents,billing=source.billing,location=source.location,active=source.active WHEN NOT MATCHED THEN INSERT (id,modality,format,title,schedule,frequency,price_cents,billing,location,active) VALUES (source.id,source.modality,source.format,source.title,source.schedule,source.frequency,source.price_cents,source.billing,source.location,source.active);',
       )
         .bind(
           id,
@@ -221,13 +225,13 @@ export async function handleAPI(req: Request) {
       return json(
         (
           await DB.prepare(
-            'SELECT id,name,contact,modality,format,plan_title,preferred_schedule,goal,created_at,status FROM inquiries ORDER BY created_at DESC LIMIT 200',
+            'SELECT TOP (200) id,name,contact,modality,format,plan_title,preferred_schedule,goal,created_at,status FROM dbo.site_inquiries ORDER BY created_at DESC',
           ).all()
         ).results,
       );
     if (path === '/api/admin/inquiries' && method === 'PATCH') {
       const b = await body(req);
-      await DB.prepare('UPDATE inquiries SET status=? WHERE id=?')
+      await DB.prepare('UPDATE dbo.site_inquiries SET status=? WHERE id=?')
         .bind(choice(b.status, statuses), text(b.id, 50))
         .run();
       return json({ ok: true });
@@ -236,12 +240,12 @@ export async function handleAPI(req: Request) {
       const b = await body(req);
       if (!fights.some((f) => f.id === b.fight_id)) fail('Luta inválida.');
       if (b.url === '')
-        await DB.prepare('DELETE FROM fight_videos WHERE fight_id=?')
+        await DB.prepare('DELETE FROM dbo.site_fight_videos WHERE fight_id=?')
           .bind(text(b.fight_id, 50))
           .run();
       else
         await DB.prepare(
-          'INSERT INTO fight_videos (fight_id,url) VALUES (?,?) ON CONFLICT(fight_id) DO UPDATE SET url=excluded.url',
+          'MERGE dbo.site_fight_videos WITH (HOLDLOCK) AS target USING (VALUES (?,?)) AS source (fight_id,url) ON target.fight_id=source.fight_id WHEN MATCHED THEN UPDATE SET url=source.url WHEN NOT MATCHED THEN INSERT (fight_id,url) VALUES (source.fight_id,source.url);',
         )
           .bind(text(b.fight_id, 50), youtubeURL(b.url))
           .run();

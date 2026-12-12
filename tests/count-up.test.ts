@@ -29,3 +29,14 @@ test('barras e números usam o mesmo progresso e valores baixos só completam no
     assert(fraction >= 0 && fraction <= 1);
   }
 });
+
+test('cartel avança em intervalos constantes, sem prolongar o penúltimo valor', () => {
+  for (const target of [4, 5]) {
+    for (let step = 0; step < target; step++) {
+      assert.equal(countUpValue(target, (step + 0.01) / target), step);
+      assert.equal(countUpValue(target, (step + 0.99) / target), step);
+    }
+    assert.equal(countUpValue(target, 1), target);
+  }
+  assert.equal(countUpProgress(0.5), 0.5);
+});

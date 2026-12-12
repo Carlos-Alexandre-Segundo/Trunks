@@ -1,3 +1,4 @@
+import type { EnrollmentChoice } from '../lib/billing.ts';
 import { randomInt } from 'node:crypto';
 import { CODE_RESEND_SECONDS, codeResendRemaining } from '../lib/verification.ts';
 import type { NewStudent } from './registration.ts';
@@ -26,7 +27,8 @@ export interface Account {
 export interface AccountRepository {
   findByEmail(email: string): Promise<Account | null>;
   findById(id: number): Promise<Account | null>;
-  create(student: NewStudent): Promise<Account>;
+  create(student: NewStudent, choice?: EnrollmentChoice): Promise<Account>;
+  choosePlan?(id: number, choice: EnrollmentChoice): Promise<void>;
   setCode(account: Account, digest: string, createdAt: Date): Promise<boolean>;
   consumeCode(account: Account): Promise<boolean>;
   clearCode(id: number, digest: string): Promise<void>;
@@ -101,11 +103,13 @@ export function createAccountService(
     }
   }
   return {
-    async register(student: NewStudent) {
+    async register(student: NewStudent, choice?: EnrollmentChoice) {
       let user = await repo.findByEmail(student.email);
-      if (!user) user = await repo.create(student);
+      const existing = !!user;
+      if (!user) user = await repo.create(student, choice);
       else if (!pending(user))
         fail('Este cadastro já existe. Entre com sua senha ou solicite o primeiro acesso.', 409);
+      if (existing && choice && repo.choosePlan) await repo.choosePlan(user.id, choice);
       await sendCode(user.email);
     },
     sendCode,

@@ -2,7 +2,7 @@ import { observeMotionPreference } from './motion-preference.ts';
 
 export function countUpProgress(progress: number) {
   const clamped = Math.max(0, Math.min(1, progress));
-  return 1 - Math.pow(1 - clamped, 3);
+  return clamped;
 }
 
 export function countUpValue(target: number, progress: number) {

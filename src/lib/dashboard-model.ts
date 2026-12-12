@@ -1,4 +1,5 @@
 export interface Student {
+  roleName?: string;
   id: string;
   name: string;
   contact: string;
@@ -90,6 +91,7 @@ export type Action =
   | { type: 'invoice'; value: Invoice }
   | { type: 'payment'; value: Payment }
   | { type: 'toggleStudent'; id: string }
+  | { type: 'deleteStudent'; id: string }
   | { type: 'togglePlan'; id: string }
   | { type: 'endEnrollment'; id: string }
   | { type: 'cancelInvoice'; id: string };
@@ -193,6 +195,16 @@ export function applyAction(data: DashboardData, action: Action): DashboardData 
       );
       return { ...data, payments: [...data.payments, action.value] };
     }
+    case 'deleteStudent':
+      requireValue(
+        data.students.some((student) => student.id === action.id),
+        'Aluno não encontrado.',
+      );
+      requireValue(
+        !data.enrollments.some((enrollment) => enrollment.studentId === action.id),
+        'Este aluno possui matrículas ou mensalidades vinculadas. Inative-o para preservar o histórico.',
+      );
+      return { ...data, students: data.students.filter((student) => student.id !== action.id) };
     case 'toggleStudent':
       return {
         ...data,
@@ -333,24 +345,73 @@ export function readDashboard(raw: string): DashboardData {
 }
 
 export function withoutDemoData(data: DashboardData): DashboardData {
-  const keep = (item: { id: string }) => !item.id.startsWith('demo-');
+  const own = (item: { id: string }) => !item.id.startsWith('demo-');
+  const payments = data.payments.filter(own);
+  const paidInvoices = new Set(payments.map((item) => item.invoiceId));
+  const invoices = data.invoices.filter((item) => own(item) || paidInvoices.has(item.id));
+  const billedEnrollments = new Set(invoices.map((item) => item.enrollmentId));
+  const enrollments = data.enrollments.filter(
+    (item) => own(item) || billedEnrollments.has(item.id),
+  );
+  const studentIds = new Set(enrollments.map((item) => item.studentId));
+  const planIds = new Set(enrollments.map((item) => item.planId));
+  // Preserve somente os exemplos que ainda sustentam cadastros ou histórico próprios.
   const cleaned: DashboardData = {
     ...data,
-    students: data.students.filter(keep),
-    plans: data.plans.filter(keep),
-    enrollments: data.enrollments.filter(keep),
-    invoices: data.invoices.filter(keep),
-    payments: data.payments.filter(keep),
+    students: data.students.filter((item) => own(item) || studentIds.has(item.id)),
+    plans: data.plans.filter((item) => own(item) || planIds.has(item.id)),
+    enrollments,
+    invoices,
+    payments,
   };
   const changed = (['students', 'plans', 'enrollments', 'invoices', 'payments'] as const).some(
     (field) => cleaned[field].length !== data[field].length,
   );
-  if (!changed) return data;
-  try {
-    return readDashboard(JSON.stringify(cleaned));
-  } catch {
-    throw new Error(
-      'Existem cadastros seus vinculados aos exemplos. Os dados foram preservados; revise esses vínculos antes de remover a demonstração.',
-    );
-  }
+  return changed ? readDashboard(JSON.stringify(cleaned)) : data;
+}
+
+export function mergeDashboardCatalog(
+  data: DashboardData,
+  catalog: Pick<DashboardData, 'students' | 'plans'>,
+): DashboardData {
+  const merge = <T extends { id: string }>(
+    existing: T[],
+    incoming: T[],
+    referenced: Set<string>,
+  ) => {
+    const currentIds = new Set(incoming.map((item) => item.id));
+    return [
+      ...existing.filter(
+        (item) =>
+          !currentIds.has(item.id) && (!item.id.startsWith('db-') || referenced.has(item.id)),
+      ),
+      ...incoming,
+    ];
+  };
+  return {
+    ...data,
+    students: merge(
+      data.students,
+      catalog.students,
+      new Set(data.enrollments.map((item) => item.studentId)),
+    ),
+    // Planos locais permanecem somente como referência de histórico, nunca como catálogo.
+    plans: [
+      ...data.plans.filter(
+        (item) =>
+          data.enrollments.some((enrollment) => enrollment.planId === item.id) &&
+          !catalog.plans.some((plan) => plan.id === item.id),
+      ),
+      ...catalog.plans,
+    ],
+  };
+}
+
+export function usersByStatus(users: Student[], inactive = false, query = '') {
+  const term = query.trim().toLocaleLowerCase('pt-BR');
+  return users.filter(
+    (user) =>
+      user.active === !inactive &&
+      `${user.name} ${user.contact} ${user.email}`.toLocaleLowerCase('pt-BR').includes(term),
+  );
 }

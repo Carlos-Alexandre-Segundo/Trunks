@@ -1,0 +1,418 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia de pagamento — CT Sparta</title><style>
+@font-face{font-family:Inter;src:url(../../public/fonts/Inter-Variable.ttf);font-weight:100 900;font-display:swap}:root{--font-editorial-body:Inter}*{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}button{font:inherit}
+.student-page {
+  min-height: 100svh;
+  background: #0c0d0e;
+  color: #e9eaea;
+  padding: 0 max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-bottom));
+  font:
+    400 14px/1.6 var(--font-editorial-body),
+    sans-serif;
+  color-scheme: dark;
+}
+.student-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.student-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 25px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+.student-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #e9eaea;
+}
+.student-brand img {
+  display: block;
+  border-radius: 50%;
+  object-fit: contain;
+}
+.student-brand > span {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+.student-brand small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 450;
+  letter-spacing: 0.1em;
+  color: #999ea3;
+}
+.student-header .account-logout {
+  border: 1px solid #ffffff20;
+  border-radius: 7px;
+  background: transparent;
+  color: #c8cbcf;
+  min-height: 40px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.student-header > [role='alert']:empty {
+  display: none;
+}
+.student-header > [role='alert']:not(:empty) {
+  color: #f1a8a8;
+  max-width: 220px;
+}
+.student-welcome {
+  padding: 48px 0 34px;
+}
+.student-eyebrow {
+  margin: 0 0 9px;
+  color: #969ca2;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.student-welcome h1 {
+  margin: 0;
+  font:
+    600 clamp(27px, 4vw, 36px)/1.2 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.student-welcome > p:last-child {
+  margin: 12px 0 0;
+  color: #a3a8ad;
+  max-width: 50ch;
+}
+.student-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.student-section-title {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.student-section-title h2 {
+  margin: 0;
+  font:
+    600 17px/1.4 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.student-section-title > span {
+  color: #969ca2;
+  font-size: 12px;
+}
+.student-plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.student-plan-card,
+.student-info-card,
+.student-empty {
+  border: 1px solid #ffffff12;
+  background: #161819;
+  border-radius: 10px;
+  padding: 26px;
+  min-width: 0;
+}
+.student-plan-heading {
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  justify-content: space-between;
+}
+.student-plan-modality {
+  color: #a3a8ad;
+  font-size: 12px;
+  margin: 0 0 4px;
+}
+.student-plan-heading h3 {
+  font:
+    600 22px/1.3 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.student-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  flex-shrink: 0;
+  border: 1px solid #ffffff15;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-transform: none;
+  color: #b8bdc2;
+  background: #ffffff04;
+}
+.student-status > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.student-status.paid {
+  color: #97cfb0;
+  background: #66b68b0d;
+  border-color: #66b68b29;
+}
+.student-status.pending {
+  color: #dbc18e;
+  background: #dfb5590a;
+  border-color: #dfb55926;
+}
+.student-status.overdue {
+  color: #e4a0a0;
+  background: #c963630a;
+  border-color: #c9636329;
+}
+.student-plan-price {
+  margin: 27px 0 24px;
+  font-size: clamp(28px, 4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.student-plan-price > span {
+  margin-left: 7px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #9ba1a7;
+  letter-spacing: 0;
+}
+.student-plan-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 0 0 23px;
+}
+.student-page dt {
+  color: #91989f;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.student-page dd {
+  margin: 0;
+  color: #d2d6d9;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.student-plan-due {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 17px;
+  border-top: 1px solid #ffffff10;
+}
+.student-plan-due > span {
+  color: #9ba1a7;
+  font-size: 11px;
+}
+.student-plan-due time {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.student-sidebar {
+  display: grid;
+  gap: 16px;
+  padding-top: 40px;
+}
+.student-info-card {
+  padding: 23px;
+}
+.student-info-card h2,
+.student-empty h3 {
+  font:
+    550 17px/1.4 var(--font-editorial-body),
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin: 17px 0 8px;
+}
+.student-info-card p,
+.student-empty p {
+  color: #a3a8ad;
+  font-size: 13px;
+  margin: 0;
+}
+.student-info-card dl {
+  border-top: 1px solid #ffffff10;
+  margin: 20px 0 0;
+  padding-top: 16px;
+}
+.student-service-note {
+  background: transparent;
+}
+.student-service-note h2 {
+  margin-top: 0;
+  font-size: 14px;
+}
+.student-text-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #d2d6d9;
+}
+.student-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid #ffffff10;
+  margin-top: 48px;
+  padding: 20px 0;
+  color: #888f97;
+  font-size: 11px;
+}
+.student-footer a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+}
+.student-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 16px;
+  margin-top: 20px;
+  border-radius: 6px;
+  background: #ededeb;
+  color: #17191a;
+  font-weight: 550;
+}
+.student-empty h3 {
+  margin-top: 0;
+}
+.student-page :is(a, button):focus-visible {
+  outline: 2px solid #97cfb0;
+  outline-offset: 4px;
+}
+.student-page button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.student-page :is(a, button):active {
+  opacity: 0.8;
+}
+@media (hover: hover) {
+  .student-page a:hover {
+    color: #fff;
+  }
+  .student-header .account-logout:hover {
+    background: #ffffff09;
+    color: #fff;
+  }
+  .student-page .student-action:hover {
+    color: #17191a;
+    background: #fff;
+  }
+}
+@media (max-width: 720px) {
+  .student-page {
+    padding-inline: 20px;
+  }
+  .student-header {
+    padding: 20px 0;
+  }
+  .student-brand img {
+    width: 48px;
+    height: 48px;
+  }
+  .student-brand {
+    gap: 10px;
+  }
+  .student-brand > span {
+    font-size: 11px;
+  }
+  .student-brand small {
+    font-size: 9px;
+  }
+  .student-header .account-logout {
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+  .student-welcome {
+    padding: 32px 0 26px;
+  }
+  .student-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .student-sidebar {
+    padding-top: 0;
+  }
+  .student-plan-card {
+    padding: 22px;
+  }
+  .student-plan-due {
+    align-items: start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .student-footer {
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 28px;
+  }
+}
+@media (max-width: 380px) {
+  .student-plan-heading {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .student-plan-details {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-page * {
+    transition: none !important;
+  }
+}
+
+.payment-shell{max-width:1010px}.student-header{padding:22px 0}.preview-badge{font-size:10px;color:#dbc18e;border:1px solid #dbc18e26;background:#dbc18e08;border-radius:5px;padding:5px 9px;letter-spacing:.03em}.payment-back{display:inline-flex;align-items:center;gap:8px;color:#a3a8ad;min-height:44px;margin-top:22px;font-size:12px}.payment-heading{margin:17px 0 29px}.payment-heading h1{font-size:32px;line-height:1.2;letter-spacing:-.045em;margin:0 0 10px;font-weight:600}.payment-heading p{font-size:13px;color:#969da5;margin:0}.payment-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}.payment-summary,.checkout-card{padding:28px;border:1px solid #ffffff14;border-radius:12px;background:#161819}.payment-summary{background:#111314}.section-label{font-size:10px;font-weight:550;letter-spacing:.1em;color:#9299a1;margin:0 0 23px}.summary-title{display:flex;align-items:start;justify-content:space-between;gap:10px}.summary-title h2{font-size:22px;letter-spacing:-.035em;font-weight:600;margin:3px 0}.summary-title p{font-size:12px;color:#979ea5;margin:0}.summary-details{margin:27px 0 0;display:grid;gap:15px}.summary-details>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.summary-details dt,.summary-details dd{font-size:12px;margin:0}.summary-details dd{text-align:right;color:#d1d5d8}.summary-total{border-top:1px solid #ffffff12;margin-top:25px;padding-top:21px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}.summary-total>span{font-size:12px;color:#b6bcc2}.summary-total strong{font-weight:600;font-size:28px;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.summary-hint{display:flex;gap:10px;border-top:1px solid #ffffff0c;padding-top:20px;margin:23px 0 0;color:#929aa3;font-size:11px;line-height:1.65}.summary-hint svg{flex-shrink:0;margin-top:3px;color:#7fae94}.checkout-title{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:23px}.checkout-title h2{font-size:17px;letter-spacing:-.025em;margin:0;font-weight:600}.checkout-title>span{color:#a6adb3;font-size:11px;display:flex;gap:6px;align-items:center}.card-method{display:flex;align-items:center;gap:11px;border:1px solid #afb8c350;background:#ffffff04;border-radius:7px;min-height:48px;padding:11px 13px;font-size:12px;font-weight:500}.card-method svg{color:#b4bdc5}.card-method .selected{margin-left:auto;width:14px;height:14px;border-radius:50%;border:4px solid #e6e8e8;background:#17191a}.payment-email{font-size:11px;line-height:1.7;color:#8e969f;margin:17px 0 21px}.payment-email strong{display:block;font-weight:450;color:#c5cbd0}.field-label{display:block;font-size:11px;color:#bac1c8;margin:16px 0 7px}.sample-field{min-height:44px;border:1px solid #ffffff20;border-radius:6px;padding:12px;background:#111314;color:#767f89;font-size:12px;line-height:1.5}.sample-field.card-number{display:flex;gap:10px;justify-content:space-between;font-variant-numeric:tabular-nums}.sample-field .card-brands{color:#b3b9c0;font-size:10px;font-style:italic;letter-spacing:.025em}.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pay-button{width:100%;min-height:47px;margin:25px 0 0;border:1px solid #e7e9e8;background:#e7e9e8;border-radius:7px;color:#171a1c;display:flex;align-items:center;justify-content:center;gap:9px;font-size:13px;font-weight:650;cursor:pointer;transition:background-color 140ms ease,transform 120ms cubic-bezier(.23,1,.32,1)}.pay-button:active{transform:scale(.99)}.checkout-note{font-size:10px;color:#858e98;line-height:1.7;text-align:center;margin:12px 0 0}.stripe-wordmark{font-size:16px;font-weight:750;letter-spacing:-.055em;margin-left:3px;color:#afb6bf}.simulation-note{font-size:10px;color:#a18e67;margin:20px 0 0;border-top:1px solid #ffffff0e;padding-top:15px;line-height:1.7}.success-panel{text-align:center;padding:24px 0 10px}.success-check{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 20px;background:#68ae8a14;border:1px solid #68ae8a35;border-radius:50%;color:#97cfb0}.success-panel h2{font-size:22px;letter-spacing:-.03em}.success-panel p{font-size:13px;color:#a4abb2}.success-panel strong{font-size:29px;color:#e7e9e8}.student-footer{margin-top:35px}.preview-instructions{color:#9299a2;font-size:11px}.student-header .student-brand img{width:54px;height:54px}
+@media(hover:hover){.pay-button:hover{background:#fff}.payment-back:hover{color:#fff}}
+@media(max-width:720px){.student-page{padding-inline:20px}.student-header{padding:19px 0;gap:10px}.student-header .student-brand img{width:44px;height:44px}.preview-badge{font-size:9px;padding:4px 7px;max-width:112px;text-align:center}.payment-heading{margin:13px 0 24px}.payment-heading h1{font-size:28px}.payment-grid{grid-template-columns:minmax(0,1fr);gap:16px}.payment-summary,.checkout-card{padding:22px}.summary-details{margin-top:21px;gap:12px}.summary-hint{margin-top:18px;padding-top:16px}.section-label{margin-bottom:17px}.student-footer{margin-top:24px}.summary-total strong{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.pay-button{transition:none}}
+
+[hidden]{display:none!important}.payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px}.payment-methods button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border:1px solid #ffffff18;border-radius:7px;background:#111314;color:#9ba3ac;font-size:12px;font-weight:550;cursor:pointer;transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease}.payment-methods button[aria-selected=true]{background:#ffffff08;border-color:#a7b0b85c;color:#eef0f1}.payment-methods button[aria-selected=true]::after{content:'';width:5px;height:5px;border-radius:50%;background:#97cfb0;margin-left:5px}.pix-heading{text-align:center;margin-top:23px}.pix-heading h3{font-size:17px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}.pix-heading p{font-size:12px;line-height:1.7;color:#9ba4ad;max-width:34ch;margin:0 auto}.pix-qr{width:202px;margin:20px auto 17px;background:#fff;border-radius:9px;padding:11px 13px 9px;display:flex;flex-direction:column;align-items:center;gap:4px}.pix-qr img{display:block;width:176px;height:176px}.pix-qr>span{font-size:8px;letter-spacing:.09em;font-weight:600;color:#686f74}.pix-wait{display:flex;align-items:center;justify-content:center;gap:7px;color:#dbc18e;font-size:12px}.pix-wait>span:first-child{width:5px;height:5px;background:currentColor;border-radius:50%}.pix-expiry{text-align:center;font-size:10px;color:#969ea6;margin:6px 0 22px}.pix-expiry time{color:#d2d8dd;font-variant-numeric:tabular-nums;margin-left:4px}.pix-copy{display:flex;align-items:stretch;border:1px solid #ffffff20;border-radius:6px;background:#111314;overflow:hidden;min-width:0}.pix-copy input{min-width:0;width:100%;border:0;color:#9ca5ae;background:transparent;padding:12px;font:400 10px/1.5 Inter,sans-serif;text-overflow:ellipsis;outline-offset:-3px}.pix-copy button{flex-shrink:0;padding:10px 13px;border:0;border-left:1px solid #ffffff14;background:#ffffff05;color:#e1e5e8;font-size:11px;font-weight:550;cursor:pointer}.pix-copy-status{min-height:18px;font-size:10px;color:#97cfb0;margin:5px 0}.pix-steps{border-top:1px solid #ffffff0d;padding-top:10px;margin-top:5px}.pix-steps p{display:flex;gap:9px;align-items:baseline;font-size:11px;color:#9ba4ad;margin:9px 0}.pix-steps p>span{font-size:9px;color:#d2d8dc;width:16px;height:16px;display:inline-grid;place-items:center;border:1px solid #ffffff20;border-radius:50%;flex-shrink:0}.pix-demo-note{font-size:10px;color:#a18e67;text-align:center;line-height:1.7;margin:12px 0 0}.pix-renew{display:block;margin:0 auto 14px;min-height:40px;background:transparent;color:#d2d8dd;border:1px solid #ffffff20;border-radius:6px;padding:7px 12px;font-size:11px;cursor:pointer}#pix-panel .pay-button{margin-top:18px}
+@media(hover:hover){.payment-methods button:hover,.pix-copy button:hover{background:#ffffff0c;color:#fff}}@media(max-width:380px){.pix-copy button{padding-inline:9px;font-size:10px}}
+</style></head><body><main class="student-page"><div class="student-shell payment-shell"><header class="student-header"><a href="student.html" class="student-brand" aria-label="CT Sparta — área do aluno"><img src="../../public/assets/sparta-trunks-logo-hd.png" width="54" height="54" alt="Sparta Nenem Team — Felipe Trunks"><span>CT SPARTA<small>ÁREA DO ALUNO</small></span></a><span class="preview-badge">PRÉVIA · SEM COBRANÇA</span></header><a href="student.html" class="payment-back">← Voltar para meus planos</a><header class="payment-heading"><h1>Pagamento da mensalidade.</h1><p>Confira seu plano e os detalhes antes de continuar.</p></header><div class="payment-grid"><section class="payment-summary" aria-labelledby="summary-title"><p class="section-label">RESUMO DA MENSALIDADE</p><div class="summary-title"><div><p>Boxe · Individual</p><h2 id="summary-title">Personal Boxe</h2><p>2 aulas por semana</p></div><span class="student-status pending"><span aria-hidden="true"></span>Pendente</span></div><dl class="summary-details"><div><dt>Referência</dt><dd>Dezembro de 2026</dd></div><div><dt>Vencimento</dt><dd>10 de dezembro</dd></div><div><dt>Dia escolhido</dt><dd>Todo dia 10</dd></div></dl><div class="summary-total"><span>Total desta mensalidade</span><strong>R$ 800,00</strong></div><p class="summary-hint"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z"/><path d="m8 12 3 3 5-6"/></svg><span>O pagamento será vinculado a esta mensalidade. O vencimento escolhido permanece o mesmo.</span></p></section><section class="checkout-card" aria-labelledby="payment-title"><div id="checkout-form"><div class="checkout-title"><h2 id="payment-title">Forma de pagamento</h2><span><svg width="12" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Checkout Stripe</span></div><div class="payment-methods" role="tablist" aria-label="Forma de pagamento"><button type="button" id="method-card" role="tab" aria-selected="false" aria-controls="card-panel" tabindex="-1"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20"/></svg>Cartão</button><button type="button" id="method-pix" role="tab" aria-selected="true" aria-controls="pix-panel" tabindex="0"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 2 10 10-10 10L2 12 10 4M7 7l5 5 5-5M7 17l5-5 5 5"/></svg>Pix</button></div><div id="card-panel" role="tabpanel" aria-labelledby="method-card" hidden><p class="payment-email">E-mail do recibo<strong>aluno@exemplo.com</strong></p><span class="field-label">Nome no cartão</span><div class="sample-field">Como aparece no cartão</div><span class="field-label">Número do cartão</span><div class="sample-field card-number"><span>0000 0000 0000 0000</span><span class="card-brands" aria-hidden="true">VISA · MC</span></div><div class="field-grid"><div><span class="field-label">Validade</span><div class="sample-field">MM / AA</div></div><div><span class="field-label">Código de segurança</span><div class="sample-field">CVC</div></div></div><button type="button" class="pay-button" id="simulate-payment"><svg width="13" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Pagar R$ 800,00</button><p class="checkout-note">Processamento previsto via <span class="stripe-wordmark">stripe</span></p></div><div id="pix-panel" role="tabpanel" aria-labelledby="method-pix"><div class="pix-heading"><h3>Pague com Pix</h3><p>Escaneie o QR Code com o app do seu banco ou use o código copia e cola.</p></div><div class="pix-qr"><img src="pix-illustration.svg" width="176" height="176" alt="QR Code ilustrativo, sem validade para pagamento"><span>QR CODE ILUSTRATIVO</span></div><div class="pix-wait" role="status"><span aria-hidden="true"></span><span id="pix-state">Aguardando pagamento</span></div><p class="pix-expiry">Validade da simulação: <time id="pix-clock">10:00</time></p><label class="field-label" for="pix-code">Pix copia e cola · demonstração</label><div class="pix-copy"><input id="pix-code" value="DEMONSTRACAO-CT-SPARTA-SEM-VALOR-PARA-PAGAMENTO" readonly aria-describedby="pix-demo-note"><button type="button" id="copy-pix">Copiar código</button></div><p id="pix-copy-status" class="pix-copy-status" role="status"></p><button type="button" id="renew-pix" class="pix-renew" hidden>Gerar nova simulação</button><div class="pix-steps"><p><span>1</span>Abra a opção Pix no aplicativo do banco.</p><p><span>2</span>Escaneie o QR Code ou cole o código.</p><p><span>3</span>A confirmação aparecerá nesta tela.</p></div><button type="button" id="simulate-pix" class="pay-button">Simular pagamento recebido <span aria-hidden="true">↗</span></button><p class="checkout-note">Integração prevista via <span class="stripe-wordmark">stripe</span></p><p id="pix-demo-note" class="pix-demo-note">Este QR Code e o texto acima são ilustrativos. Não podem ser usados para pagar.</p></div><p class="simulation-note">Demonstração visual. Os campos são ilustrativos e o botão apenas simula a confirmação. Nenhuma cobrança ou assinatura será criada.</p></div><div id="checkout-success" class="success-panel" hidden tabindex="-1"><div class="success-check" aria-hidden="true">✓</div><h2>Pagamento confirmado.</h2><p>Personal Boxe · Dezembro de 2026</p><p><strong>R$ 800,00</strong></p><p>Assim será a confirmação após o pagamento.</p><button type="button" class="pay-button" id="reset-preview">Voltar à prévia</button><p class="simulation-note">Simulação: nenhum pagamento foi realizado.</p></div></section></div><footer class="student-footer"><span>CT Sparta Nenem Team / Trunks</span><span class="preview-instructions">Modelo ilustrativo para aprovação</span></footer></div></main><script>
+const form=document.getElementById('checkout-form'),success=document.getElementById('checkout-success'),tabs=[document.getElementById('method-card'),document.getElementById('method-pix')];
+let selected='pix';
+function selectMethod(method){selected=method;tabs.forEach(tab=>{const active=tab.id==='method-'+method;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1});document.getElementById('card-panel').hidden=method!=='card';document.getElementById('pix-panel').hidden=method!=='pix'}
+tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>selectMethod(index===0?'card':'pix'));tab.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const target=event.key==='Home'?0:event.key==='End'?1:1-index;selectMethod(target===0?'card':'pix');tabs[target].focus()}})});
+function confirmPreview(){form.hidden=true;success.hidden=false;success.focus()}
+document.getElementById('simulate-payment').addEventListener('click',confirmPreview);document.getElementById('simulate-pix').addEventListener('click',confirmPreview);
+document.getElementById('reset-preview').addEventListener('click',()=>{success.hidden=true;form.hidden=false;document.getElementById(selected==='pix'?'simulate-pix':'simulate-payment').focus()});
+const copy=document.getElementById('copy-pix'),code=document.getElementById('pix-code'),copyStatus=document.getElementById('pix-copy-status'),clock=document.getElementById('pix-clock');
+copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code.value);copy.textContent='Copiado ✓';copyStatus.textContent='Texto demonstrativo copiado. Sem valor para pagamento.'}catch{code.focus();code.select();copyStatus.textContent='Selecione e copie o texto acima manualmente.'}});
+let expires=Date.now()+600000;
+function updateClock(){const seconds=Math.max(0,Math.ceil((expires-Date.now())/1000));clock.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(!seconds){document.getElementById('pix-state').textContent='Simulação expirada';document.getElementById('renew-pix').hidden=false;copy.disabled=true;document.getElementById('simulate-pix').disabled=true}}
+setInterval(updateClock,1000);updateClock();document.getElementById('renew-pix').addEventListener('click',()=>{expires=Date.now()+600000;document.getElementById('pix-state').textContent='Aguardando pagamento';document.getElementById('renew-pix').hidden=true;copy.disabled=false;copy.textContent='Copiar código';copyStatus.textContent='';document.getElementById('simulate-pix').disabled=false;updateClock()});
+</script></body></html>
