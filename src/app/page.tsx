@@ -153,27 +153,9 @@ export default function Home() {
           </div>
           <div className="universe-narrative">
             <article className="universe-step">
-              <p className="universe-label">01 / A REFERÊNCIA</p>
+              <p className="universe-label">01 / A TÉCNICA</p>
               <ScrollEffectsControl />
-              <h2 id="universe-title">O futuro exige preparo.</h2>
-              <p>
-                Em Dragon Ball, Trunks enfrenta um futuro marcado pela destruição. Para mudar esse
-                destino, ele busca ajuda, treina e volta a enfrentar adversários que antes pareciam
-                insuperáveis.
-              </p>
-              <p>A espada chama atenção. Mas é o aprendizado que permite a ele voltar diferente.</p>
-              <a
-                className="universe-source"
-                href="https://en.dragon-ball-official.com/news/01_2350.html"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                DRAGON BALL / A HISTÓRIA DO PERSONAGEM ↗
-              </a>
-            </article>
-            <article className="universe-step">
-              <p className="universe-label">02 / A TÉCNICA</p>
-              <h2>Força precisa de técnica.</h2>
+              <h2 id="universe-title">Força precisa de técnica.</h2>
               <p>
                 Trunks descobre que aumentar a força não basta quando isso custa velocidade. Evoluir
                 também significa reconhecer limites e ajustar a maneira de lutar.
@@ -193,28 +175,16 @@ export default function Home() {
               </a>
             </article>
             <article className="universe-step">
-              <p className="universe-label">03 / A FORMAÇÃO</p>
-              <h2>Antes do lutador, existe o aluno.</h2>
+              <p className="universe-label">02 / O RECOMEÇO E O ENSINO</p>
+              <h2>Do recomeço ao ensino.</h2>
               <p>
-                O personagem evolui treinando com Vegeta. No treino de João Felipe, aprender,
-                repetir e corrigir também fazem parte do processo. O apelido vem da ficção; a
-                técnica se constrói na prática.
+                Para João Felipe, recomeçar significou superar as lesões e voltar ao cage. Hoje,
+                essa experiência também faz parte do seu trabalho como professor de boxe, muay thai
+                e MMA.
               </p>
-              <a
-                className="universe-source"
-                href="https://ge.globo.com/ro/noticia/a-gente-vai-chegar-forte-para-trazer-essa-vitoria-declara-felipe-trunks-que-disputara-campeonato-nacional-de-mma-em-sp.ghtml"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                A ORIGEM NAS ARTES MARCIAIS / GE ↗
-              </a>
-            </article>
-            <article className="universe-step">
-              <p className="universe-label">04 / O RECOMEÇO</p>
-              <h2>Voltar também é uma conquista.</h2>
               <p>
-                Trunks volta para enfrentar o que parecia ter vencido seu futuro. Para João,
-                recomeçar significou superar as lesões e voltar ao cage.
+                Guarda, movimentação, golpes, quedas e combate no solo. A experiência de quem
+                compete encontra o trabalho de ensinar os fundamentos.
               </p>
               <a
                 className="universe-source"
@@ -223,25 +193,6 @@ export default function Home() {
                 rel="noopener noreferrer"
               >
                 LEIA SOBRE O RETORNO ↗
-              </a>
-            </article>
-            <article className="universe-step">
-              <p className="universe-label">05 / O PROFESSOR</p>
-              <h2>A experiência continua no ensino.</h2>
-              <p>
-                Hoje, João Felipe também está do outro lado do aprendizado: como professor de boxe,
-                muay thai e MMA.
-              </p>
-              <p>
-                Guarda, movimentação, golpes, quedas e combate no solo. A experiência de quem
-                compete encontra o trabalho de ensinar os fundamentos.
-              </p>
-              <p>
-                Trunks é a referência que acompanha o nome. João Felipe é quem entra no cage, conduz
-                o treino e constrói essa história.
-              </p>
-              <a className="universe-link" href="#aulas">
-                TREINE COM JOÃO FELIPE ↗
               </a>
             </article>
           </div>
